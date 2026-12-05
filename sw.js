@@ -1,9 +1,9 @@
-/* Csomagkövető – service worker
- * - App shell: stale-while-revalidate (gyors indulás, háttérben frissül)
- * - QR-könyvtár (CDN): cache-first
- * - Apps Script API: NEM kerül cache-be (az app maga tárolja az utolsó választ)
+/* Csomagk\u00f6vet\u0151 \u2013 service worker
+ * - App shell: stale-while-revalidate (gyors indul\u00e1s, h\u00e1tt\u00e9rben friss\u00fcl)
+ * - QR-k\u00f6nyvt\u00e1r (CDN): cache-first
+ * - Apps Script API: NEM ker\u00fcl cache-be (az app maga t\u00e1rolja az utols\u00f3 v\u00e1laszt)
  */
-const VERSION = 'ck-v2.0.1';
+const VERSION = 'ck-v2.0.2';
 const SHELL = [
   './',
   './index.html',
@@ -25,7 +25,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
     await cache.addAll(SHELL);
-    // A CDN-fájl hiánya ne akassza meg a telepítést
+    // A CDN-f\u00e1jl hi\u00e1nya ne akassza meg a telep\u00edt\u00e9st
     await Promise.all(CDN.map(u => cache.add(new Request(u, { mode: 'cors' })).catch(() => {})));
     await self.skipWaiting();
   })());
@@ -34,7 +34,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    // a jegy-PDF-ek gyorsítótárát (ck-files-*) nem töröljük verzióváltáskor
+    // a jegy-PDF-ek gyors\u00edt\u00f3t\u00e1r\u00e1t (ck-files-*) nem t\u00f6r\u00f6lj\u00fck verzi\u00f3v\u00e1lt\u00e1skor
     await Promise.all(keys.filter(k => k !== VERSION && !k.startsWith('ck-files') && !k.startsWith('ck-fonts')).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
@@ -45,10 +45,10 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // API-hívások (script.google.com / googleusercontent.com) – mindig hálózat, nincs cache
+  // API-h\u00edv\u00e1sok (script.google.com / googleusercontent.com) \u2013 mindig h\u00e1l\u00f3zat, nincs cache
   if (/(^|\.)script\.google(usercontent)?\.com$/.test(url.hostname) || url.hostname.endsWith('googleusercontent.com')) return;
 
-  // Google Fonts (a stílusok betűi): cache-first, így offline is megmaradnak
+  // Google Fonts (a st\u00edlusok bet\u0171i): cache-first, \u00edgy offline is megmaradnak
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(caches.open('ck-fonts-v1').then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
       if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone());
@@ -67,7 +67,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Saját origin: stale-while-revalidate
+  // Saj\u00e1t origin: stale-while-revalidate
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
       const cache = await caches.open(VERSION);

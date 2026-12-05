@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Csomagkövető PWA – Vanilla JS
+   Csomagk\u00f6vet\u0151 PWA \u2013 Vanilla JS
    Backend: Google Apps Script Web App (doGet / doPost)
-   Nyelv: magyar / angol · Témák: 7 szín · Kabala: nincs / cica / fóka
+   Nyelv: magyar / angol \u00b7 T\u00e9m\u00e1k: 7 sz\u00edn \u00b7 Kabala: nincs / cica / f\u00f3ka
    ========================================================================== */
 (function () {
   'use strict';
 
-  /* ---------------- Tárolás ---------------- */
+  /* ---------------- T\u00e1rol\u00e1s ---------------- */
   const LS = {
     settings: 'ck_settings_v1',
     prefs: 'ck_prefs_v1',
@@ -39,7 +39,7 @@
     query: '',
     loading: false,
     pending: new Set(),
-    paxDir: {},          // kártyánként választott irány (Oda / Vissza / all)
+    paxDir: {},          // k\u00e1rty\u00e1nk\u00e9nt v\u00e1lasztott ir\u00e1ny (Oda / Vissza / all)
     viewer: null,        // { list: [{fileId,title}], i }
     timer: null,
     wakeLock: null
@@ -50,89 +50,89 @@
     return l.indexOf('hu') === 0 ? 'hu' : 'en';
   }
 
-  /* ---------------- Csomi Android-app híd (ha az appban fut) ---------------- */
+  /* ---------------- Csomi Android-app h\u00edd (ha az appban fut) ---------------- */
   const native = () => (window.CsomiAndroid && typeof window.CsomiAndroid.setConfig === 'function') ? window.CsomiAndroid : null;
   function syncNative() {
     const n = native();
     if (!n) return;
     try {
       if (state.settings.url && state.settings.token) n.setConfig(state.settings.url, state.settings.token, state.prefs.lang);
-    } catch (e) { /* régi app-verzió */ }
+    } catch (e) { /* r\u00e9gi app-verzi\u00f3 */ }
   }
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
-  /* ---------------- Fordítások ---------------- */
+  /* ---------------- Ford\u00edt\u00e1sok ---------------- */
   const I18N = {
     hu: {
-      appTitle: 'Csomagjaim', refresh: 'Frissítés', settings: 'Beállítások', viewLabel: 'Nézet',
+      appTitle: 'Csomagjaim', refresh: 'Friss\u00edt\u00e9s', settings: 'Be\u00e1ll\u00edt\u00e1sok', viewLabel: 'N\u00e9zet',
       viewParcels: 'Csomagok', viewTickets: 'Jegyek',
-      searchPh: 'Keresés: webshop, termék, kód, cím, úti cél…',
-      chipPickup: 'Átvehető', chipTransit: 'Rendelve / úton', chipDone: 'Átvéve', chipAll: 'Összes',
-      chipUpcoming: 'Közelgő', chipPast: 'Elmúlt',
-      offline: 'Offline vagy – a legutóbb letöltött adatokat látod.',
-      setupTitle: 'Kössük össze a backenddel', setupText: 'Add meg az Apps Script Web App URL-jét és az API tokent.',
-      setupBtn: 'Beállítások megnyitása',
-      settingsTitle: 'Beállítások', appearance: 'Megjelenés', language: 'Nyelv', theme: 'Szín', mascot: 'Kabala',
-      mascotNone: 'Nincs', mascotCat: 'Cicás', mascotSeal: 'Fókás', connection: 'Kapcsolat',
-      urlLabel: 'Apps Script Web App URL', tokenLabel: 'API token', autoRefresh: 'Automatikus frissítés',
-      refOff: 'Kikapcsolva', ref2: '2 percenként', ref5: '5 percenként', ref15: '15 percenként',
-      hideOld: '30 napnál régebbi átvett csomagok és elmúlt jegyek elrejtése',
-      testBtn: 'Kapcsolat tesztelése', runNowBtn: 'Levelek feldolgozása most', cancel: 'Mégse', save: 'Mentés',
-      localNote: 'Az adatok csak ezen az eszközön tárolódnak.', close: 'Bezárás',
-      themes: { default: 'Alap', bw: 'Fekete-fehér', pink: 'Rózsaszín', purple: 'Lila', blue: 'Kék', karton: 'Kartondoboz', night: 'Éjféli neon' },
-      styles: { classic: 'Klasszikus', minimal: 'Letisztult', elegant: 'Elegáns', playful: 'Bohókás', trendy: 'Trendi', young: 'Fiatalos' },
-      pets: { none: 'Nincs', cat: 'Cica', dog: 'Kutya', seal: 'Fóka', pigeon: 'Galamb' }, style: 'Stílus', pet: 'Kiskedvenc',
+      searchPh: 'Keres\u00e9s: webshop, term\u00e9k, k\u00f3d, c\u00edm, \u00fati c\u00e9l\u2026',
+      chipPickup: '\u00c1tvehet\u0151', chipTransit: 'Rendelve / \u00faton', chipDone: '\u00c1tv\u00e9ve', chipAll: '\u00d6sszes',
+      chipUpcoming: 'K\u00f6zelg\u0151', chipPast: 'Elm\u00falt',
+      offline: 'Offline vagy \u2013 a legut\u00f3bb let\u00f6lt\u00f6tt adatokat l\u00e1tod.',
+      setupTitle: 'K\u00f6ss\u00fck \u00f6ssze a backenddel', setupText: 'Add meg az Apps Script Web App URL-j\u00e9t \u00e9s az API tokent.',
+      setupBtn: 'Be\u00e1ll\u00edt\u00e1sok megnyit\u00e1sa',
+      settingsTitle: 'Be\u00e1ll\u00edt\u00e1sok', appearance: 'Megjelen\u00e9s', language: 'Nyelv', theme: 'Sz\u00edn', mascot: 'Kabala',
+      mascotNone: 'Nincs', mascotCat: 'Cic\u00e1s', mascotSeal: 'F\u00f3k\u00e1s', connection: 'Kapcsolat',
+      urlLabel: 'Apps Script Web App URL', tokenLabel: 'API token', autoRefresh: 'Automatikus friss\u00edt\u00e9s',
+      refOff: 'Kikapcsolva', ref2: '2 percenk\u00e9nt', ref5: '5 percenk\u00e9nt', ref15: '15 percenk\u00e9nt',
+      hideOld: '30 napn\u00e1l r\u00e9gebbi \u00e1tvett csomagok \u00e9s elm\u00falt jegyek elrejt\u00e9se',
+      testBtn: 'Kapcsolat tesztel\u00e9se', runNowBtn: 'Levelek feldolgoz\u00e1sa most', cancel: 'M\u00e9gse', save: 'Ment\u00e9s',
+      localNote: 'Az adatok csak ezen az eszk\u00f6z\u00f6n t\u00e1rol\u00f3dnak.', close: 'Bez\u00e1r\u00e1s',
+      themes: { default: 'Alap', bw: 'Fekete-feh\u00e9r', pink: 'R\u00f3zsasz\u00edn', purple: 'Lila', blue: 'K\u00e9k', karton: 'Kartondoboz', night: '\u00c9jf\u00e9li neon' },
+      styles: { classic: 'Klasszikus', minimal: 'Letisztult', elegant: 'Eleg\u00e1ns', playful: 'Boh\u00f3k\u00e1s', trendy: 'Trendi', young: 'Fiatalos' },
+      pets: { none: 'Nincs', cat: 'Cica', dog: 'Kutya', seal: 'F\u00f3ki', pigeon: 'Galamb' }, style: 'St\u00edlus', pet: 'Kiskedvenc',
 
-      noSync: 'Még nincs szinkron', updatedAgo: 'Frissítve {t}',
-      justNow: 'épp most', minAgo: '{n} perce', hourAgo: '{n} órája', dayAgo: '{n} napja',
+      noSync: 'M\u00e9g nincs szinkron', updatedAgo: 'Friss\u00edtve {t}',
+      justNow: '\u00e9pp most', minAgo: '{n} perce', hourAgo: '{n} \u00f3r\u00e1ja', dayAgo: '{n} napja',
       today: 'ma', tomorrow: 'holnap', yesterday: 'tegnap',
-      copied: 'Kimásolva: {v}', refreshed: 'Frissítve', markedReceived: 'Átvettnek jelölve ✅', reverted: 'Visszaállítva',
-      saveFailed: 'Nem sikerült menteni: {e}', imported: 'Beállítások importálva ✅',
-      noResults: 'Nincs találat erre: „{q}”.',
-      emptyPickup: 'Most nincs átvehető csomagod.', emptyTransit: 'Nincs folyamatban lévő rendelés.',
-      emptyDone: 'Még nincs átvett csomag.', emptyAll: 'Még nincs rendelés. A levelek feldolgozása után itt jelennek meg.',
-      emptyUpcoming: 'Nincs közelgő utazásod vagy eseményed.', emptyPast: 'Még nincs elmúlt jegy.',
-      emptyTall: 'Még nincs jegyed. A jegyvásárlási levelek itt jelennek meg.',
-      mascotEmptyCat: 'A cica szundít, nincs itt csomag.', mascotEmptySeal: 'A fóka napozik, nincs itt csomag.',
-      unknown: 'Ismeretlen', qrAlt: 'Átvételi QR-kód', qrZoom: 'QR-kód nagyítása', tapToZoom: 'Koppints a nagyításhoz',
-      pickupCode: 'Nyitókód', copy: 'Másolás', copyCode: 'Nyitókód másolása', pickupUntil: 'Átvehető eddig: {d}',
-      map: 'Térkép', route: 'Útvonal', received: 'Átvéve', receive: 'Átvettem', manual: 'kézzel jelölve', saving: 'mentés…',
-      details: 'Részletek', dId: 'Azonosító', dTracking: 'Csomagszám', dCarrier: 'Futár', dAccount: 'Fiók',
-      dSubject: 'Utolsó levél', dUpdated: 'Frissítve', dSeller: 'Eladó',
-      notShipped: 'Még nem adták fel', orderedToday: 'ma rendelve', waitingDays: '{n} napja vár feladásra',
-      askSeller: 'érdemes rákérdezni az eladónál',
-      mascotPickupCat: 'Miaú! Átvehető a csomagod.', mascotPickupSeal: 'Arf! Átvehető a csomagod.',
-      bookingRef: 'Foglalási szám', copyRef: 'Foglalási szám másolása', addCal: 'Naptárba', pastBadge: 'Elmúlt',
-      ticketQrAlt: 'Jegy QR-kódja', calSeller: 'Eladó', calRef: 'Foglalás', calSeat: 'Hely',
-      inMin: '{n} perc múlva', todayInHours: 'ma, {n} óra múlva', startedToday: 'ma, már elkezdődött', inDays: '{n} nap múlva', past: 'elmúlt',
-      qrLibMissing: 'A QR-generátor nem töltött be (offline?). Kód: {c}', qrLoadFail: 'A QR-kép nem tölthető be.', loading: 'Betöltés…',
-      errNotJson: 'Nem JSON válasz – ellenőrizd a Web App URL-t (…/exec) és a hozzáférést („Bárki”).',
-      errToken: 'Hibás API token.', errUnknown: 'Ismeretlen hiba', errPrefix: 'Hiba: {e}',
-      badUrl: '❌ Érvénytelen URL (https:// kell).', echoUrl: '❌ Ez nem a webalkalmazás címe. A …/exec végű URL kell (Bevezetések kezelése → Másolás).',
-      testing: 'Tesztelés…', testOk: '✅ Kapcsolat rendben – {n} sor a táblázatban.',
-      netErr: '❌ Hálózati/CORS hiba – ellenőrizd az URL-t és a „Bárki” hozzáférést.',
-      needUrlToken: 'Előbb add meg az URL-t és a tokent.', running: 'Levelek feldolgozása a szerveren… (akár 1–4 perc)',
-      runDone: '✅ Kész: {p} új levél, ebből {o} rendelés/jegy{e}.', runErrors: ', {n} hiba', invalidForm: '❌ Adj meg érvényes https URL-t és tokent.',
-      passengers: 'Utasok és jegyek', ticketsSummary: '{t} jegy · {p} utas · {b} foglalás', bookingRefs: 'Foglalási számok',
-      ticketN: '{n}. jegy', openPdf: 'Megnyitás PDF-ként', pdfFail: 'Az előnézet nem tölthető be. Nyisd meg PDF-ként:',
-      showTicketHint: 'Ellenőrzéskor a teljes jegyet mutasd fel. Nagyításhoz húzd szét két ujjal.',
-      zoomHint: 'A jegy kódja nagyítva. Ha a kalauz a teljes jegyet kéri:', fullTicket: 'Teljes jegy', bigCode: 'Kód nagyban',
-      dirAll: 'Mind', prev: '‹ Előző', next: 'Következő ›',
-      rateLimited: '⏳ A Gemini ingyenes kerete most betelt – pár perc múlva magától újrapróbálja.',
-      notReady: 'Még nem vehető át', storeCode: 'Rendelésszám – mondd be a pultnál', openingHours: 'Nyitva: {h}',
-      mascotStoreCat: 'Miaú! Átveheted a boltban.', mascotStoreSeal: 'Arf! Átveheted a boltban.',
-      paxSummary: '{p} utas · oda-vissza · {b} foglalás', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
-      paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegyét, a Következő ›-vel jön a helyjegye, majd a következő utas.'
+      copied: 'Kim\u00e1solva: {v}', refreshed: 'Friss\u00edtve', markedReceived: '\u00c1tvettnek jel\u00f6lve \u2705', reverted: 'Vissza\u00e1ll\u00edtva',
+      saveFailed: 'Nem siker\u00fclt menteni: {e}', imported: 'Be\u00e1ll\u00edt\u00e1sok import\u00e1lva \u2705',
+      noResults: 'Nincs tal\u00e1lat erre: \u201e{q}\u201d.',
+      emptyPickup: 'Most nincs \u00e1tvehet\u0151 csomagod.', emptyTransit: 'Nincs folyamatban l\u00e9v\u0151 rendel\u00e9s.',
+      emptyDone: 'M\u00e9g nincs \u00e1tvett csomag.', emptyAll: 'M\u00e9g nincs rendel\u00e9s. A levelek feldolgoz\u00e1sa ut\u00e1n itt jelennek meg.',
+      emptyUpcoming: 'Nincs k\u00f6zelg\u0151 utaz\u00e1sod vagy esem\u00e9nyed.', emptyPast: 'M\u00e9g nincs elm\u00falt jegy.',
+      emptyTall: 'M\u00e9g nincs jegyed. A jegyv\u00e1s\u00e1rl\u00e1si levelek itt jelennek meg.',
+      mascotEmptyCat: 'A cica szund\u00edt, nincs itt csomag.', mascotEmptySeal: 'A f\u00f3ka napozik, nincs itt csomag.',
+      unknown: 'Ismeretlen', qrAlt: '\u00c1tv\u00e9teli QR-k\u00f3d', qrZoom: 'QR-k\u00f3d nagy\u00edt\u00e1sa', tapToZoom: 'Koppints a nagy\u00edt\u00e1shoz',
+      pickupCode: 'Nyit\u00f3k\u00f3d', copy: 'M\u00e1sol\u00e1s', copyCode: 'Nyit\u00f3k\u00f3d m\u00e1sol\u00e1sa', pickupUntil: '\u00c1tvehet\u0151 eddig: {d}',
+      map: 'T\u00e9rk\u00e9p', route: '\u00datvonal', received: '\u00c1tv\u00e9ve', receive: '\u00c1tvettem', manual: 'k\u00e9zzel jel\u00f6lve', saving: 'ment\u00e9s\u2026',
+      details: 'R\u00e9szletek', dId: 'Azonos\u00edt\u00f3', dTracking: 'Csomagsz\u00e1m', dCarrier: 'Fut\u00e1r', dAccount: 'Fi\u00f3k',
+      dSubject: 'Utols\u00f3 lev\u00e9l', dUpdated: 'Friss\u00edtve', dSeller: 'Elad\u00f3',
+      notShipped: 'M\u00e9g nem adt\u00e1k fel', orderedToday: 'ma rendelve', waitingDays: '{n} napja v\u00e1r felad\u00e1sra',
+      askSeller: '\u00e9rdemes r\u00e1k\u00e9rdezni az elad\u00f3n\u00e1l',
+      mascotPickupCat: 'Mia\u00fa! \u00c1tvehet\u0151 a csomagod.', mascotPickupSeal: 'Arf! \u00c1tvehet\u0151 a csomagod.',
+      bookingRef: 'Foglal\u00e1si sz\u00e1m', copyRef: 'Foglal\u00e1si sz\u00e1m m\u00e1sol\u00e1sa', addCal: 'Napt\u00e1rba', pastBadge: 'Elm\u00falt',
+      ticketQrAlt: 'Jegy QR-k\u00f3dja', calSeller: 'Elad\u00f3', calRef: 'Foglal\u00e1s', calSeat: 'Hely',
+      inMin: '{n} perc m\u00falva', todayInHours: 'ma, {n} \u00f3ra m\u00falva', startedToday: 'ma, m\u00e1r elkezd\u0151d\u00f6tt', inDays: '{n} nap m\u00falva', past: 'elm\u00falt',
+      qrLibMissing: 'A QR-gener\u00e1tor nem t\u00f6lt\u00f6tt be (offline?). K\u00f3d: {c}', qrLoadFail: 'A QR-k\u00e9p nem t\u00f6lthet\u0151 be.', loading: 'Bet\u00f6lt\u00e9s\u2026',
+      errNotJson: 'Nem JSON v\u00e1lasz \u2013 ellen\u0151rizd a Web App URL-t (\u2026/exec) \u00e9s a hozz\u00e1f\u00e9r\u00e9st (\u201eB\u00e1rki\u201d).',
+      errToken: 'Hib\u00e1s API token.', errUnknown: 'Ismeretlen hiba', errPrefix: 'Hiba: {e}',
+      badUrl: '\u274c \u00c9rv\u00e9nytelen URL (https:// kell).', echoUrl: '\u274c Ez nem a webalkalmaz\u00e1s c\u00edme. A \u2026/exec v\u00e9g\u0171 URL kell (Bevezet\u00e9sek kezel\u00e9se \u2192 M\u00e1sol\u00e1s).',
+      testing: 'Tesztel\u00e9s\u2026', testOk: '\u2705 Kapcsolat rendben \u2013 {n} sor a t\u00e1bl\u00e1zatban.',
+      netErr: '\u274c H\u00e1l\u00f3zati/CORS hiba \u2013 ellen\u0151rizd az URL-t \u00e9s a \u201eB\u00e1rki\u201d hozz\u00e1f\u00e9r\u00e9st.',
+      needUrlToken: 'El\u0151bb add meg az URL-t \u00e9s a tokent.', running: 'Levelek feldolgoz\u00e1sa a szerveren\u2026 (ak\u00e1r 1\u20134 perc)',
+      runDone: '\u2705 K\u00e9sz: {p} \u00faj lev\u00e9l, ebb\u0151l {o} rendel\u00e9s/jegy{e}.', runErrors: ', {n} hiba', invalidForm: '\u274c Adj meg \u00e9rv\u00e9nyes https URL-t \u00e9s tokent.',
+      passengers: 'Utasok \u00e9s jegyek', ticketsSummary: '{t} jegy \u00b7 {p} utas \u00b7 {b} foglal\u00e1s', bookingRefs: 'Foglal\u00e1si sz\u00e1mok',
+      ticketN: '{n}. jegy', openPdf: 'Megnyit\u00e1s PDF-k\u00e9nt', pdfFail: 'Az el\u0151n\u00e9zet nem t\u00f6lthet\u0151 be. Nyisd meg PDF-k\u00e9nt:',
+      showTicketHint: 'Ellen\u0151rz\u00e9skor a teljes jegyet mutasd fel. Nagy\u00edt\u00e1shoz h\u00fazd sz\u00e9t k\u00e9t ujjal.',
+      zoomHint: 'A jegy k\u00f3dja nagy\u00edtva. Ha a kalauz a teljes jegyet k\u00e9ri:', fullTicket: 'Teljes jegy', bigCode: 'K\u00f3d nagyban',
+      dirAll: 'Mind', prev: '\u2039 El\u0151z\u0151', next: 'K\u00f6vetkez\u0151 \u203a',
+      rateLimited: '\u23f3 A Gemini ingyenes kerete most betelt \u2013 p\u00e1r perc m\u00falva mag\u00e1t\u00f3l \u00fajrapr\u00f3b\u00e1lja.',
+      notReady: 'M\u00e9g nem vehet\u0151 \u00e1t', storeCode: 'Rendel\u00e9ssz\u00e1m \u2013 mondd be a pultn\u00e1l', openingHours: 'Nyitva: {h}',
+      mascotStoreCat: 'Mia\u00fa! \u00c1tveheted a boltban.', mascotStoreSeal: 'Arf! \u00c1tveheted a boltban.',
+      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
+      paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegy\u00e9t, a K\u00f6vetkez\u0151 \u203a-vel j\u00f6n a helyjegye, majd a k\u00f6vetkez\u0151 utas.'
     },
     en: {
       appTitle: 'My parcels', refresh: 'Refresh', settings: 'Settings', viewLabel: 'View',
       viewParcels: 'Parcels', viewTickets: 'Tickets',
-      searchPh: 'Search: shop, item, code, address, destination…',
+      searchPh: 'Search: shop, item, code, address, destination\u2026',
       chipPickup: 'Ready', chipTransit: 'Ordered / on the way', chipDone: 'Picked up', chipAll: 'All',
       chipUpcoming: 'Upcoming', chipPast: 'Past',
-      offline: 'You are offline – showing the last downloaded data.',
+      offline: 'You are offline \u2013 showing the last downloaded data.',
       setupTitle: 'Connect to your backend', setupText: 'Enter the Apps Script Web App URL and the API token.',
       setupBtn: 'Open settings',
       settingsTitle: 'Settings', appearance: 'Appearance', language: 'Language', theme: 'Colour', mascot: 'Mascot',
@@ -149,17 +149,17 @@
       noSync: 'Not synced yet', updatedAgo: 'Updated {t}',
       justNow: 'just now', minAgo: '{n} min ago', hourAgo: '{n} h ago', dayAgo: '{n} days ago',
       today: 'today', tomorrow: 'tomorrow', yesterday: 'yesterday',
-      copied: 'Copied: {v}', refreshed: 'Updated', markedReceived: 'Marked as picked up ✅', reverted: 'Undone',
-      saveFailed: 'Could not save: {e}', imported: 'Settings imported ✅',
-      noResults: 'No results for “{q}”.',
+      copied: 'Copied: {v}', refreshed: 'Updated', markedReceived: 'Marked as picked up \u2705', reverted: 'Undone',
+      saveFailed: 'Could not save: {e}', imported: 'Settings imported \u2705',
+      noResults: 'No results for \u201c{q}\u201d.',
       emptyPickup: 'No parcels ready for pickup.', emptyTransit: 'No orders in progress.',
       emptyDone: 'No picked-up parcels yet.', emptyAll: 'No orders yet. They appear here once your emails are processed.',
       emptyUpcoming: 'No upcoming trips or events.', emptyPast: 'No past tickets yet.',
       emptyTall: 'No tickets yet. Ticket purchase emails show up here.',
-      mascotEmptyCat: 'The cat is napping – no parcels here.', mascotEmptySeal: 'The seal is sunbathing – no parcels here.',
+      mascotEmptyCat: 'The cat is napping \u2013 no parcels here.', mascotEmptySeal: 'The seal is sunbathing \u2013 no parcels here.',
       unknown: 'Unknown', qrAlt: 'Pickup QR code', qrZoom: 'Enlarge QR code', tapToZoom: 'Tap to enlarge',
       pickupCode: 'Pickup code', copy: 'Copy', copyCode: 'Copy pickup code', pickupUntil: 'Pick up by {d}',
-      map: 'Map', route: 'Directions', received: 'Picked up', receive: 'I picked it up', manual: 'marked by hand', saving: 'saving…',
+      map: 'Map', route: 'Directions', received: 'Picked up', receive: 'I picked it up', manual: 'marked by hand', saving: 'saving\u2026',
       details: 'Details', dId: 'ID', dTracking: 'Tracking no.', dCarrier: 'Carrier', dAccount: 'Account',
       dSubject: 'Last email', dUpdated: 'Updated', dSeller: 'Seller',
       notShipped: 'Not shipped yet', orderedToday: 'ordered today', waitingDays: 'waiting {n} days to ship',
@@ -168,37 +168,37 @@
       bookingRef: 'Booking ref', copyRef: 'Copy booking reference', addCal: 'Add to calendar', pastBadge: 'Past',
       ticketQrAlt: 'Ticket QR code', calSeller: 'Seller', calRef: 'Booking', calSeat: 'Seat',
       inMin: 'in {n} min', todayInHours: 'today, in {n} h', startedToday: 'today, already started', inDays: 'in {n} days', past: 'past',
-      qrLibMissing: 'QR generator did not load (offline?). Code: {c}', qrLoadFail: 'Could not load the QR image.', loading: 'Loading…',
-      errNotJson: 'Not a JSON response – check the Web App URL (…/exec) and access (“Anyone”).',
+      qrLibMissing: 'QR generator did not load (offline?). Code: {c}', qrLoadFail: 'Could not load the QR image.', loading: 'Loading\u2026',
+      errNotJson: 'Not a JSON response \u2013 check the Web App URL (\u2026/exec) and access (\u201cAnyone\u201d).',
       errToken: 'Wrong API token.', errUnknown: 'Unknown error', errPrefix: 'Error: {e}',
-      badUrl: '❌ Invalid URL (must start with https://).', echoUrl: '❌ That is not the web app URL. Use the one ending in …/exec (Manage deployments → Copy).',
-      testing: 'Testing…', testOk: '✅ Connected – {n} rows in the sheet.',
-      netErr: '❌ Network/CORS error – check the URL and the “Anyone” access setting.',
-      needUrlToken: 'Enter the URL and token first.', running: 'Processing emails on the server… (up to 1–4 minutes)',
-      runDone: '✅ Done: {p} new emails, {o} orders/tickets{e}.', runErrors: ', {n} errors', invalidForm: '❌ Enter a valid https URL and token.',
-      passengers: 'Passengers & tickets', ticketsSummary: '{t} tickets · {p} passengers · {b} bookings', bookingRefs: 'Booking refs',
+      badUrl: '\u274c Invalid URL (must start with https://).', echoUrl: '\u274c That is not the web app URL. Use the one ending in \u2026/exec (Manage deployments \u2192 Copy).',
+      testing: 'Testing\u2026', testOk: '\u2705 Connected \u2013 {n} rows in the sheet.',
+      netErr: '\u274c Network/CORS error \u2013 check the URL and the \u201cAnyone\u201d access setting.',
+      needUrlToken: 'Enter the URL and token first.', running: 'Processing emails on the server\u2026 (up to 1\u20134 minutes)',
+      runDone: '\u2705 Done: {p} new emails, {o} orders/tickets{e}.', runErrors: ', {n} errors', invalidForm: '\u274c Enter a valid https URL and token.',
+      passengers: 'Passengers & tickets', ticketsSummary: '{t} tickets \u00b7 {p} passengers \u00b7 {b} bookings', bookingRefs: 'Booking refs',
       ticketN: 'Ticket {n}', openPdf: 'Open as PDF', pdfFail: 'Preview could not be loaded. Open it as a PDF:',
       showTicketHint: 'Show the whole ticket at inspection. Pinch to zoom.',
       zoomHint: 'The ticket code, enlarged. If the inspector wants the whole ticket:', fullTicket: 'Whole ticket', bigCode: 'Big code',
-      dirAll: 'All', prev: '‹ Previous', next: 'Next ›',
-      rateLimited: '⏳ Gemini free quota is used up for now – it will retry automatically in a few minutes.',
-      notReady: 'Not ready for pickup yet', storeCode: 'Order number – tell it at the counter', openingHours: 'Open: {h}',
+      dirAll: 'All', prev: '\u2039 Previous', next: 'Next \u203a',
+      rateLimited: '\u23f3 Gemini free quota is used up for now \u2013 it will retry automatically in a few minutes.',
+      notReady: 'Not ready for pickup yet', storeCode: 'Order number \u2013 tell it at the counter', openingHours: 'Open: {h}',
       mascotStoreCat: 'Meow! Ready for pickup in store.', mascotStoreSeal: 'Arf! Ready for pickup in store.',
-      paxSummary: '{p} passengers · return trip · {b} bookings', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
-      paxNote: 'Outbound/Return opens the passenger’s ticket; Next › shows the seat reservation, then the next passenger.'
+      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
+      paxNote: 'Outbound/Return opens the passenger\u2019s ticket; Next \u203a shows the seat reservation, then the next passenger.'
     }
   };
 
   const LABELS = {
     hu: {},
     en: {
-      'Megrendelve': 'Ordered', 'Úton van': 'On the way', 'Átvehető': 'Ready for pickup', 'Átvéve': 'Picked up',
+      'Megrendelve': 'Ordered', '\u00daton van': 'On the way', '\u00c1tvehet\u0151': 'Ready for pickup', '\u00c1tv\u00e9ve': 'Picked up',
       'Jegy': 'Ticket', 'Ismeretlen': 'Unknown',
-      'Házhozszállítás': 'Home delivery', 'Csomagautomata': 'Parcel locker', 'Átvételi pont': 'Pickup point', 'Személyes átvétel': 'In-store pickup',
-      'Utazás': 'Travel', 'Esemény': 'Event', 'Csomag': 'Parcel',
-      'Vonat': 'Train', 'Repülő': 'Flight', 'Busz': 'Bus', 'Hajó': 'Ferry', 'Színház': 'Theatre', 'Koncert': 'Concert',
-      'Mozi': 'Cinema', 'Sport': 'Sport', 'Fesztivál': 'Festival', 'Múzeum': 'Museum', 'Egyéb': 'Other',
-      'Menetjegy': 'Train ticket', 'Helyjegy': 'Seat reservation', 'Beszállókártya': 'Boarding pass', 'Belépőjegy': 'Admission',
+      'H\u00e1zhozsz\u00e1ll\u00edt\u00e1s': 'Home delivery', 'Csomagautomata': 'Parcel locker', '\u00c1tv\u00e9teli pont': 'Pickup point', 'Szem\u00e9lyes \u00e1tv\u00e9tel': 'In-store pickup',
+      'Utaz\u00e1s': 'Travel', 'Esem\u00e9ny': 'Event', 'Csomag': 'Parcel',
+      'Vonat': 'Train', 'Rep\u00fcl\u0151': 'Flight', 'Busz': 'Bus', 'Haj\u00f3': 'Ferry', 'Sz\u00ednh\u00e1z': 'Theatre', 'Koncert': 'Concert',
+      'Mozi': 'Cinema', 'Sport': 'Sport', 'Fesztiv\u00e1l': 'Festival', 'M\u00fazeum': 'Museum', 'Egy\u00e9b': 'Other',
+      'Menetjegy': 'Train ticket', 'Helyjegy': 'Seat reservation', 'Besz\u00e1ll\u00f3k\u00e1rtya': 'Boarding pass', 'Bel\u00e9p\u0151jegy': 'Admission',
       'Oda': 'Outbound', 'Vissza': 'Return', 'Oda-vissza': 'Return trip'
     }
   };
@@ -209,13 +209,13 @@
     if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(vars[k]); });
     return s;
   }
-  /** A backendből jövő magyar értékek (státusz, helyszín, kategória) megjelenítése a választott nyelven. */
+  /** A backendb\u0151l j\u00f6v\u0151 magyar \u00e9rt\u00e9kek (st\u00e1tusz, helysz\u00edn, kateg\u00f3ria) megjelen\u00edt\u00e9se a v\u00e1lasztott nyelven. */
   function L(v) { return (LABELS[state.prefs.lang] || {})[v] || v; }
 
   const DATE_NAMES = {
     hu: {
-      months: ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'],
-      days: ['vasárnap', 'hétfő', 'kedd', 'szerda', 'csütörtök', 'péntek', 'szombat']
+      months: ['jan.', 'febr.', 'm\u00e1rc.', '\u00e1pr.', 'm\u00e1j.', 'j\u00fan.', 'j\u00fal.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'],
+      days: ['vas\u00e1rnap', 'h\u00e9tf\u0151', 'kedd', 'szerda', 'cs\u00fct\u00f6rt\u00f6k', 'p\u00e9ntek', 'szombat']
     },
     en: {
       months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -228,7 +228,7 @@
     return state.prefs.lang === 'en' ? n.months[d.getMonth()] + ' ' + d.getDate() : n.months[d.getMonth()] + ' ' + d.getDate() + '.';
   }
 
-  /* ---------------- Témák és kabalák ---------------- */
+  /* ---------------- T\u00e9m\u00e1k \u00e9s kabal\u00e1k ---------------- */
   const THEMES = [
     { id: 'default', primary: '#4f46e5', bg: '#f4f5fb' },
     { id: 'bw',      primary: '#111111', bg: '#ffffff' },
@@ -239,7 +239,7 @@
     { id: 'night',   primary: '#c6f432', bg: '#0e1022' }
   ];
 
-  /* ---- Stílusok: betűtípusok (Google Fonts) ---- */
+  /* ---- St\u00edlusok: bet\u0171t\u00edpusok (Google Fonts) ---- */
   const STYLES = ['classic', 'minimal', 'elegant', 'playful', 'trendy', 'young'];
   const STYLE_FONTS = {
     minimal: 'family=Inter:wght@400;500;600;700',
@@ -262,16 +262,16 @@
   const PETS = ['cat', 'dog', 'seal', 'pigeon'];
   const PET_TEXT = {
     hu: {
-      cat: { pickup: 'Miaú! Átvehető a csomagod.', store: 'Miaú! Átveheted a boltban.', empty: 'A cica szundít, nincs itt csomag.' },
-      dog: { pickup: 'Vau! Átvehető a csomagod.', store: 'Vau! Átveheted a boltban.', empty: 'A kutyus a labdáját keresi, nincs itt csomag.' },
-      seal: { pickup: 'Arf! Átvehető a csomagod.', store: 'Arf! Átveheted a boltban.', empty: 'A fóka napozik, nincs itt csomag.' },
-      pigeon: { pickup: 'Burukk! Átvehető a csomagod.', store: 'Burukk! Átveheted a boltban.', empty: 'A galamb morzsát csipeget, nincs itt csomag.' }
+      cat: { pickup: 'Mia\u00fa! \u00c1tvehet\u0151 a csomagod.', store: 'Mia\u00fa! \u00c1tveheted a boltban.', empty: 'A cica szund\u00edt, nincs itt csomag.' },
+      dog: { pickup: 'Vau! \u00c1tvehet\u0151 a csomagod.', store: 'Vau! \u00c1tveheted a boltban.', empty: 'A kutyus a labd\u00e1j\u00e1t keresi, nincs itt csomag.' },
+      seal: { pickup: 'Arf! \u00c1tvehet\u0151 a csomagod.', store: 'Arf! \u00c1tveheted a boltban.', empty: 'A f\u00f3ka napozik, nincs itt csomag.' },
+      pigeon: { pickup: 'Burukk! \u00c1tvehet\u0151 a csomagod.', store: 'Burukk! \u00c1tveheted a boltban.', empty: 'A galamb morzs\u00e1t csipeget, nincs itt csomag.' }
     },
     en: {
-      cat: { pickup: 'Meow! Your parcel is ready.', store: 'Meow! Ready for pickup in store.', empty: 'The cat is napping – no parcels here.' },
-      dog: { pickup: 'Woof! Your parcel is ready.', store: 'Woof! Ready for pickup in store.', empty: 'The pup is looking for its ball – no parcels here.' },
-      seal: { pickup: 'Arf! Your parcel is ready.', store: 'Arf! Ready for pickup in store.', empty: 'The seal is sunbathing – no parcels here.' },
-      pigeon: { pickup: 'Coo! Your parcel is ready.', store: 'Coo! Ready for pickup in store.', empty: 'The pigeon is pecking crumbs – no parcels here.' }
+      cat: { pickup: 'Meow! Your parcel is ready.', store: 'Meow! Ready for pickup in store.', empty: 'The cat is napping \u2013 no parcels here.' },
+      dog: { pickup: 'Woof! Your parcel is ready.', store: 'Woof! Ready for pickup in store.', empty: 'The pup is looking for its ball \u2013 no parcels here.' },
+      seal: { pickup: 'Arf! Your parcel is ready.', store: 'Arf! Ready for pickup in store.', empty: 'The seal is sunbathing \u2013 no parcels here.' },
+      pigeon: { pickup: 'Coo! Your parcel is ready.', store: 'Coo! Ready for pickup in store.', empty: 'The pigeon is pecking crumbs \u2013 no parcels here.' }
     }
   };
   const petText = (kind) => {
@@ -311,7 +311,7 @@
     const petNames = t('pets');
     $('#petGrid').innerHTML = ['none'].concat(PETS).map(pt => `
       <button type="button" class="pet-card${pt === p.mascot ? ' on' : ''}" data-mascot="${pt}" aria-pressed="${pt === p.mascot}">
-        <span class="pet-mini">${pt === 'none' ? '–' : petSvg(pt)}</span>${esc(petNames[pt])}
+        <span class="pet-mini">${pt === 'none' ? '\u2013' : petSvg(pt)}</span>${esc(petNames[pt])}
       </button>`).join('');
 
     const names = t('themes');
@@ -320,7 +320,7 @@
         <span class="dot" style="background:linear-gradient(135deg, ${x.primary} 50%, ${x.bg} 50%)"></span>${esc(names[x.id])}
       </button>`).join('');
 
-    $('#brandIcon').innerHTML = p.mascot !== 'none' ? mascotSvg() : '📦';
+    $('#brandIcon').innerHTML = p.mascot !== 'none' ? mascotSvg() : '\ud83d\udce6';
   }
 
   function setPref(key, value) {
@@ -331,7 +331,7 @@
     if (key === 'lang') syncNative();
   }
 
-  /* ---------------- Segédek ---------------- */
+  /* ---------------- Seg\u00e9dek ---------------- */
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -357,7 +357,7 @@
     return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : (parts[0] || '')[1] || '')).toUpperCase();
   }
 
-  /** "2026-12-08" / "2026-12-08 14:00–18:00" / "2026-12-10 - 2026-12-14" → olvasható dátum a választott nyelven. */
+  /** "2026-12-08" / "2026-12-08 14:00\u201318:00" / "2026-12-10 - 2026-12-14" \u2192 olvashat\u00f3 d\u00e1tum a v\u00e1lasztott nyelven. */
   function prettyDate(s) {
     if (!s) return '';
     const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}))?(?::\d{2})?(.*)$/);
@@ -376,7 +376,7 @@
     const time = m[4] ? ' ' + m[4] : '';
     let rest = (m[5] || '').trim();
     rest = rest.replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, y, mo, da) => shortDate(new Date(+y, +mo - 1, +da)));
-    rest = rest.replace(/^-\s*/, '– ');
+    rest = rest.replace(/^-\s*/, '\u2013 ');
     return label + time + (rest ? ' ' + rest : '');
   }
 
@@ -412,7 +412,7 @@
 
   function mapsQuery(o) {
     let q = o.address || '';
-    if (o.deliveryType !== 'Házhozszállítás' && o.carrier && q.toLowerCase().indexOf(o.carrier.toLowerCase()) < 0) {
+    if (o.deliveryType !== 'H\u00e1zhozsz\u00e1ll\u00edt\u00e1s' && o.carrier && q.toLowerCase().indexOf(o.carrier.toLowerCase()) < 0) {
       q = o.carrier + ' ' + q;
     }
     return q.trim();
@@ -420,12 +420,12 @@
   const mapsSearchUrl = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
   const mapsDirUrl = q => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(q);
 
-  /* ---------------- Kategóriák ---------------- */
+  /* ---------------- Kateg\u00f3ri\u00e1k ---------------- */
   function isTicket(o) {
-    return o.category === 'Utazás' || o.category === 'Esemény' || o.status === 'Jegy';
+    return o.category === 'Utaz\u00e1s' || o.category === 'Esem\u00e9ny' || o.status === 'Jegy';
   }
 
-  /** Jegy: közelgő, amíg a vége (vagy kezdése) el nem múlt; dátum nélkül közelgőnek számít. */
+  /** Jegy: k\u00f6zelg\u0151, am\u00edg a v\u00e9ge (vagy kezd\u00e9se) el nem m\u00falt; d\u00e1tum n\u00e9lk\u00fcl k\u00f6zelg\u0151nek sz\u00e1m\u00edt. */
   function ticketCat(o) {
     const end = parseDate(o.end) || parseDate(o.start);
     if (!end) return 'upcoming';
@@ -433,12 +433,12 @@
   }
 
   function category(o) {
-    if (o.received || o.status === 'Átvéve') return 'done';
-    if (o.status === 'Átvehető') return 'pickup';
+    if (o.received || o.status === '\u00c1tv\u00e9ve') return 'done';
+    if (o.status === '\u00c1tvehet\u0151') return 'pickup';
     return 'transit';
   }
-  const STATUS_CLASS = { 'Megrendelve': 'st-ordered', 'Úton van': 'st-transit', 'Átvehető': 'st-pickup', 'Átvéve': 'st-done' };
-  const TYPE_ICON = { 'Csomagautomata': '🗄️', 'Átvételi pont': '🏪', 'Házhozszállítás': '🏠', 'Személyes átvétel': '🏬' };
+  const STATUS_CLASS = { 'Megrendelve': 'st-ordered', '\u00daton van': 'st-transit', '\u00c1tvehet\u0151': 'st-pickup', '\u00c1tv\u00e9ve': 'st-done' };
+  const TYPE_ICON = { 'Csomagautomata': '\ud83d\uddc4\ufe0f', '\u00c1tv\u00e9teli pont': '\ud83c\udfea', 'H\u00e1zhozsz\u00e1ll\u00edt\u00e1s': '\ud83c\udfe0', 'Szem\u00e9lyes \u00e1tv\u00e9tel': '\ud83c\udfec' };
 
   function visibleOrders() {
     const thirtyDays = Date.now() - 30 * 86400000;
@@ -495,7 +495,7 @@
     });
   }
 
-  /* ---------------- Renderelés ---------------- */
+  /* ---------------- Renderel\u00e9s ---------------- */
   function render() {
     const hasSettings = !!(state.settings.url && state.settings.token);
     $('#setupState').hidden = hasSettings;
@@ -562,7 +562,7 @@
       let txt = state.query ? t('noResults', { q: state.query }) : t(emptyKey);
       if (!state.query && state.prefs.mascot !== 'none') txt += ' ' + petText('empty');
       $('#emptyText').textContent = txt;
-      $('#emptyArt').innerHTML = state.prefs.mascot !== 'none' ? mascotSvg() : '🎉';
+      $('#emptyArt').innerHTML = state.prefs.mascot !== 'none' ? mascotSvg() : '\ud83c\udf89';
     }
 
     $$('[data-qr-text]').forEach(el => drawQr(el, el.dataset.qrText, 6));
@@ -571,10 +571,10 @@
 
   function cardHtml(o) {
     const cat = category(o);
-    const status = o.received ? 'Átvéve' : (o.status || 'Ismeretlen');
+    const status = o.received ? '\u00c1tv\u00e9ve' : (o.status || 'Ismeretlen');
     const hue = hashHue(o.webshop || '?');
     const q = mapsQuery(o);
-    const showMaps = q && o.deliveryType !== 'Házhozszállítás' && cat !== 'done';
+    const showMaps = q && o.deliveryType !== 'H\u00e1zhozsz\u00e1ll\u00edt\u00e1s' && cat !== 'done';
     const deadline = o.pickupDeadline ? prettyDate(o.pickupDeadline) : '';
     const deadlineSoon = (() => {
       const d = parseDate(o.pickupDeadline);
@@ -591,7 +591,7 @@
         <div class="qr-hint">${esc(t('tapToZoom'))}</div>`;
     }
 
-    const isStore = o.deliveryType === 'Személyes átvétel';
+    const isStore = o.deliveryType === 'Szem\u00e9lyes \u00e1tv\u00e9tel';
     const storeRef = isStore && !o.pickupCode && cat === 'pickup' && o.id && !/^GEN-/.test(o.id) ? o.id : '';
     const codeHtml = storeRef ? `
       <div class="code-row">
@@ -599,25 +599,25 @@
           <div class="code-label">${esc(t('storeCode'))}</div>
           <div class="code-value${storeRef.length > 7 ? ' long' : ''}">${esc(storeRef)}</div>
         </div>
-        <button class="btn btn-copy" data-action="copy" data-value="${esc(storeRef)}" aria-label="${esc(t('copy'))}">📋 ${esc(t('copy'))}</button>
+        <button class="btn btn-copy" data-action="copy" data-value="${esc(storeRef)}" aria-label="${esc(t('copy'))}">\ud83d\udccb ${esc(t('copy'))}</button>
       </div>` : o.pickupCode && cat !== 'done' ? `
       <div class="code-row">
         <div>
           <div class="code-label">${esc(t('pickupCode'))}</div>
           <div class="code-value${o.pickupCode.length > 9 ? ' long' : ''}">${esc(o.pickupCode)}</div>
         </div>
-        <button class="btn btn-copy" data-action="copy" data-value="${esc(o.pickupCode)}" aria-label="${esc(t('copyCode'))}">📋 ${esc(t('copy'))}</button>
+        <button class="btn btn-copy" data-action="copy" data-value="${esc(o.pickupCode)}" aria-label="${esc(t('copyCode'))}">\ud83d\udccb ${esc(t('copy'))}</button>
       </div>` : '';
 
     const mascotLine = withMascot ? `<div class="mascot-line">${esc(petText(isStore ? 'store' : 'pickup'))}</div>` : '';
     const pickupBox = (codeHtml || qrHtml || mascotLine) ? `<div class="pickup-box">${mascotLine}${codeHtml}${qrHtml}</div>` : '';
 
     const metaParts = [];
-    if (o.deliveryType) metaParts.push(`<span>${TYPE_ICON[o.deliveryType] || '📍'} ${esc(L(o.deliveryType))}</span>`);
-    if (o.eta && cat !== 'done') metaParts.push(`<span>🗓️ ${esc(prettyDate(o.eta))}</span>`);
-    if (deadline && cat === 'pickup') metaParts.push(`<span class="${deadlineSoon ? 'deadline' : ''}">⏳ ${esc(t('pickupUntil', { d: deadline }))}</span>`);
-    if (cat === 'done' && o.updatedAt) metaParts.push(`<span>✅ ${esc(relTime(o.updatedAt))}</span>`);
-    if (o.openingHours && cat !== 'done') metaParts.push(`<span>🕘 ${esc(t('openingHours', { h: o.openingHours }))}</span>`);
+    if (o.deliveryType) metaParts.push(`<span>${TYPE_ICON[o.deliveryType] || '\ud83d\udccd'} ${esc(L(o.deliveryType))}</span>`);
+    if (o.eta && cat !== 'done') metaParts.push(`<span>\ud83d\uddd3\ufe0f ${esc(prettyDate(o.eta))}</span>`);
+    if (deadline && cat === 'pickup') metaParts.push(`<span class="${deadlineSoon ? 'deadline' : ''}">\u23f3 ${esc(t('pickupUntil', { d: deadline }))}</span>`);
+    if (cat === 'done' && o.updatedAt) metaParts.push(`<span>\u2705 ${esc(relTime(o.updatedAt))}</span>`);
+    if (o.openingHours && cat !== 'done') metaParts.push(`<span>\ud83d\udd58 ${esc(t('openingHours', { h: o.openingHours }))}</span>`);
 
     let waitingHtml = '';
     if (o.status === 'Megrendelve' && !o.received) {
@@ -628,9 +628,9 @@
         const txt = days <= 0 ? t('orderedToday') : t('waitingDays', { n: days });
         const what = isStore ? t('notReady') : t('notShipped');
         const txt2 = isStore ? (days <= 0 ? t('orderedToday') : t('dayAgo', { n: days })) : txt;
-        waitingHtml = `<div class="waiting${late ? ' late' : ''}">${late ? '⚠️' : '⏳'} ${esc(what)} · ${esc(txt2)}${late ? ' – ' + esc(t('askSeller')) : ''}</div>`;
+        waitingHtml = `<div class="waiting${late ? ' late' : ''}">${late ? '\u26a0\ufe0f' : '\u23f3'} ${esc(what)} \u00b7 ${esc(txt2)}${late ? ' \u2013 ' + esc(t('askSeller')) : ''}</div>`;
       } else {
-        waitingHtml = `<div class="waiting">⏳ ${esc(isStore ? t('notReady') : t('notShipped'))}</div>`;
+        waitingHtml = `<div class="waiting">\u23f3 ${esc(isStore ? t('notReady') : t('notShipped'))}</div>`;
       }
     }
 
@@ -654,20 +654,20 @@
       </div>
       ${metaParts.length ? `<div class="meta">${metaParts.join('')}</div>` : ''}
       ${waitingHtml}
-      ${o.address && cat !== 'done' ? `<div class="address">📍 ${esc(o.address)}</div>` : ''}
+      ${o.address && cat !== 'done' ? `<div class="address">\ud83d\udccd ${esc(o.address)}</div>` : ''}
       ${pickupBox}
       ${showMaps ? `
       <div class="actions">
-        <a class="btn btn-primary" href="${esc(mapsSearchUrl(q))}" target="_blank" rel="noopener">🗺️ ${esc(t('map'))}</a>
-        <a class="btn" href="${esc(mapsDirUrl(q))}" target="_blank" rel="noopener">🧭 ${esc(t('route'))}</a>
+        <a class="btn btn-primary" href="${esc(mapsSearchUrl(q))}" target="_blank" rel="noopener">\ud83d\uddfa\ufe0f ${esc(t('map'))}</a>
+        <a class="btn" href="${esc(mapsDirUrl(q))}" target="_blank" rel="noopener">\ud83e\udded ${esc(t('route'))}</a>
       </div>` : ''}
       <label class="receive">
         <input type="checkbox" data-action="receive" data-id="${esc(o.id)}" ${o.received ? 'checked' : ''} ${pending ? 'disabled' : ''}>
         <span class="box"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span>
         <span>
           <span class="label">${esc(o.received ? t('received') : t('receive'))}</span>
-          ${o.manual ? `<span class="sub"> · ${esc(t('manual'))}</span>` : ''}
-          ${pending ? `<span class="sub"> · ${esc(t('saving'))}</span>` : ''}
+          ${o.manual ? `<span class="sub"> \u00b7 ${esc(t('manual'))}</span>` : ''}
+          ${pending ? `<span class="sub"> \u00b7 ${esc(t('saving'))}</span>` : ''}
         </span>
       </label>
       ${details ? `<details class="more"><summary>${esc(t('details'))}</summary><dl>${details}</dl></details>` : ''}
@@ -675,8 +675,8 @@
   }
 
   /* ---------------- Jegyek ---------------- */
-  const TICKET_ICON = { 'Vonat': '🚆', 'Repülő': '✈️', 'Busz': '🚌', 'Hajó': '⛴️', 'Színház': '🎭', 'Koncert': '🎵',
-    'Mozi': '🎬', 'Sport': '🏟️', 'Fesztivál': '🎪', 'Múzeum': '🏛️', 'Egyéb': '🎫' };
+  const TICKET_ICON = { 'Vonat': '\ud83d\ude86', 'Rep\u00fcl\u0151': '\u2708\ufe0f', 'Busz': '\ud83d\ude8c', 'Haj\u00f3': '\u26f4\ufe0f', 'Sz\u00ednh\u00e1z': '\ud83c\udfad', 'Koncert': '\ud83c\udfb5',
+    'Mozi': '\ud83c\udfac', 'Sport': '\ud83c\udfdf\ufe0f', 'Fesztiv\u00e1l': '\ud83c\udfaa', 'M\u00fazeum': '\ud83c\udfdb\ufe0f', 'Egy\u00e9b': '\ud83c\udfab' };
 
   function untilText(d, hasTime) {
     const now = new Date();
@@ -695,7 +695,7 @@
     return t('inDays', { n: diffDays });
   }
 
-  /** Google Naptár sablonlink – a felhasználó hagyja jóvá a mentést. */
+  /** Google Napt\u00e1r sablonlink \u2013 a felhaszn\u00e1l\u00f3 hagyja j\u00f3v\u00e1 a ment\u00e9st. */
   function calendarUrl(o) {
     const s = String(o.start || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
     if (!s) return '';
@@ -704,7 +704,7 @@
     if (s[4]) {
       const st = new Date(+s[1], +s[2] - 1, +s[3], +s[4], +s[5]);
       let en = parseDate(o.end);
-      if (!en || !/\d{2}:\d{2}/.test(o.end) || en <= st) en = new Date(st.getTime() + (o.category === 'Esemény' ? 3 : 2) * 3600000);
+      if (!en || !/\d{2}:\d{2}/.test(o.end) || en <= st) en = new Date(st.getTime() + (o.category === 'Esem\u00e9ny' ? 3 : 2) * 3600000);
       const f = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
       dates = f(st) + '/' + f(en);
     } else {
@@ -713,26 +713,26 @@
       const f = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
       dates = f(st) + '/' + f(en);
     }
-    const title = (TICKET_ICON[o.ticketType] || '🎫') + ' ' + (o.item || o.webshop || 'Jegy');
+    const title = (TICKET_ICON[o.ticketType] || '\ud83c\udfab') + ' ' + (o.item || o.webshop || 'Jegy');
     const details = [o.webshop && t('calSeller') + ': ' + o.webshop, o.id && t('calRef') + ': ' + o.id, o.seat && t('calSeat') + ': ' + o.seat]
       .filter(Boolean).join('\n');
-    const loc = o.category === 'Utazás' ? (o.origin || o.destination || '') : (o.destination || '');
+    const loc = o.category === 'Utaz\u00e1s' ? (o.origin || o.destination || '') : (o.destination || '');
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Europe%2FBudapest' +
       '&text=' + encodeURIComponent(title) + '&dates=' + dates +
       '&details=' + encodeURIComponent(details) + '&location=' + encodeURIComponent(loc);
   }
 
-  /** Azonos utazás/esemény (ugyanaz a kezdés) több foglalása egy kártyára kerül. */
+  /** Azonos utaz\u00e1s/esem\u00e9ny (ugyanaz a kezd\u00e9s) t\u00f6bb foglal\u00e1sa egy k\u00e1rty\u00e1ra ker\u00fcl. */
   function groupTickets(list) {
     const groups = [];
     const byKey = {};
     list.forEach(o => {
-      const norm = v => String(v || '').toLowerCase().replace(/[^0-9a-záéíóöőúüű]/g, '');
-      // Ugyanazon a napon, ugyanannál az eladónál vett jegyek = egy utazás/esemény
-      // (a csoportos vásárlások külön foglalási számmal is összekerülnek)
+      const norm = v => String(v || '').toLowerCase().replace(/[^0-9a-z\u00e1\u00e9\u00ed\u00f3\u00f6\u0151\u00fa\u00fc\u0171]/g, '');
+      // Ugyanazon a napon, ugyanann\u00e1l az elad\u00f3n\u00e1l vett jegyek = egy utaz\u00e1s/esem\u00e9ny
+      // (a csoportos v\u00e1s\u00e1rl\u00e1sok k\u00fcl\u00f6n foglal\u00e1si sz\u00e1mmal is \u00f6sszeker\u00fclnek)
       const firstWord = norm(String(o.webshop || '').split(/\s+/)[0]);
       const key = !/^\d{4}-\d{2}-\d{2}/.test(o.start || '') ? 'id|' + o.id
-        : o.category === 'Utazás' ? 'Utazás|' + o.start.slice(0, 10)
+        : o.category === 'Utaz\u00e1s' ? 'Utaz\u00e1s|' + o.start.slice(0, 10)
         : (o.category || '') + '|' + o.start.slice(0, 10) + '|' + firstWord;
       if (!byKey[key]) { byKey[key] = { key: key, orders: [] }; groups.push(byKey[key]); }
       byKey[key].orders.push(o);
@@ -742,9 +742,9 @@
       g.primary = g.orders.slice().sort((a, b) =>
         (realTime(b.start) ? 1 : 0) - (realTime(a.start) ? 1 : 0) ||
         (b.end ? 1 : 0) - (a.end ? 1 : 0) || String(b.item || '').length - String(a.item || '').length)[0];
-      // legkorábbi valódi indulás, legkésőbbi érkezés az összes foglalásból
+      // legkor\u00e1bbi val\u00f3di indul\u00e1s, legk\u00e9s\u0151bbi \u00e9rkez\u00e9s az \u00f6sszes foglal\u00e1sb\u00f3l
       const starts = g.orders.map(x => x.start).filter(realTime).sort();
-      // a jegy érvényességének vége (23:59) nem érkezési idő
+      // a jegy \u00e9rv\u00e9nyess\u00e9g\u00e9nek v\u00e9ge (23:59) nem \u00e9rkez\u00e9si id\u0151
       const ends = g.orders.map(x => x.end).filter(v => realTime(v) && !/23:59/.test(v)).sort();
       g.start = starts[0] || g.primary.start;
       g.end = ends[ends.length - 1] || '';
@@ -756,19 +756,19 @@
   function ticketCardHtml(group) {
     const o = Object.assign({}, group.primary, { start: group.start, end: group.end });
     const orders = group.orders;
-    // összevont foglalásnál a cím a teljes létszámot mutassa
+    // \u00f6sszevont foglal\u00e1sn\u00e1l a c\u00edm a teljes l\u00e9tsz\u00e1mot mutassa
     const paxCount = new Set([].concat(...orders.map(x => (x.ticketFiles || []).map(f => (f.passenger || '').trim())))).size;
     if (orders.length > 1 && paxCount > 0) {
-      const fo = state.prefs.lang === 'en' ? ' people' : ' fő';
-      o.item = /\d+\s*fő/.test(o.item || '') ? o.item.replace(/\d+\s*fő/, paxCount + fo) : (o.item || '') + ', ' + paxCount + fo;
+      const fo = state.prefs.lang === 'en' ? ' people' : ' f\u0151';
+      o.item = /\d+\s*f\u0151/.test(o.item || '') ? o.item.replace(/\d+\s*f\u0151/, paxCount + fo) : (o.item || '') + ', ' + paxCount + fo;
     }
     const tc = ticketCat(o);
-    const icon = TICKET_ICON[o.ticketType] || '🎫';
+    const icon = TICKET_ICON[o.ticketType] || '\ud83c\udfab';
     const d = parseDate(o.start);
     const hasTime = /\d{2}:\d{2}/.test(o.start || '');
     const timeM = String(o.start || '').match(/(\d{2}:\d{2})/);
     const endM = String(o.end || '').match(/(\d{2}:\d{2})/);
-    const travel = o.category === 'Utazás';
+    const travel = o.category === 'Utaz\u00e1s';
     const mapsTarget = travel ? o.origin : o.destination;
     const cal = tc === 'upcoming' ? calendarUrl(o) : '';
     const n = DN();
@@ -785,39 +785,39 @@
       <div class="ticket-when">
         <div class="date-block" aria-hidden="true"><div class="mon">${esc(n.months[d.getMonth()].replace('.', ''))}</div><div class="day">${d.getDate()}</div></div>
         <div class="when-text">
-          <span class="time">${esc(n.days[d.getDay()])}${timeM ? ' ' + esc(timeM[1]) : ''}${endM ? ' → ' + esc(endM[1]) : ''}</span>
+          <span class="time">${esc(n.days[d.getDay()])}${timeM ? ' ' + esc(timeM[1]) : ''}${endM ? ' \u2192 ' + esc(endM[1]) : ''}</span>
           <span class="rel">${esc(untilText(d, hasTime))}</span>
         </div>
-      </div>` : (o.start ? `<div class="meta"><span>🗓️ ${esc(o.start)}</span></div>` : '');
+      </div>` : (o.start ? `<div class="meta"><span>\ud83d\uddd3\ufe0f ${esc(o.start)}</span></div>` : '');
 
     const routeHtml = travel && (o.origin || o.destination) ? `
       <div class="route">
-        <span><b>${esc(o.origin || '–')}</b></span><span class="arrow" aria-hidden="true">→</span><span class="to"><b>${esc(o.destination || '–')}</b></span>
-      </div>` : (!travel && o.destination ? `<div class="address">📍 ${esc(o.destination)}</div>` : '');
+        <span><b>${esc(o.origin || '\u2013')}</b></span><span class="arrow" aria-hidden="true">\u2192</span><span class="to"><b>${esc(o.destination || '\u2013')}</b></span>
+      </div>` : (!travel && o.destination ? `<div class="address">\ud83d\udccd ${esc(o.destination)}</div>` : '');
 
-    // Ülőhelyek, foglalási számok, utasok – az összes összevont foglalásból
+    // \u00dcl\u0151helyek, foglal\u00e1si sz\u00e1mok, utasok \u2013 az \u00f6sszes \u00f6sszevont foglal\u00e1sb\u00f3l
     const seats = Array.from(new Set(orders.map(x => x.seat).filter(Boolean)));
-    const seatHtml = seats.length ? `<div class="meta">${seats.map(x => `<span>💺 ${esc(x)}</span>`).join('')}</div>` : '';
+    const seatHtml = seats.length ? `<div class="meta">${seats.map(x => `<span>\ud83d\udcba ${esc(x)}</span>`).join('')}</div>` : '';
     const refs = Array.from(new Set(orders.map(x => x.id).filter(id => id && !/^GEN-/.test(id))));
     const refsHtml = refs.length === 1 ? `
       <div class="ref-row"><span>${esc(t('bookingRef'))}: <code>${esc(refs[0])}</code></span>
-        <button class="btn btn-copy" style="background:var(--surface-2)" data-action="copy" data-value="${esc(refs[0])}" aria-label="${esc(t('copyRef'))}">📋</button></div>`
+        <button class="btn btn-copy" style="background:var(--surface-2)" data-action="copy" data-value="${esc(refs[0])}" aria-label="${esc(t('copyRef'))}">\ud83d\udccb</button></div>`
       : refs.length > 1 ? `
       <div class="refs"><span class="refs-label">${esc(t('bookingRefs'))}:</span>
-        ${refs.map(r => `<button class="ref-chip" data-action="copy" data-value="${esc(r)}" aria-label="${esc(t('copyRef'))} ${esc(r)}"><code>${esc(r)}</code> 📋</button>`).join('')}</div>` : '';
+        ${refs.map(r => `<button class="ref-chip" data-action="copy" data-value="${esc(r)}" aria-label="${esc(t('copyRef'))} ${esc(r)}"><code>${esc(r)}</code> \ud83d\udccb</button>`).join('')}</div>` : '';
 
     const files = [];
     const seenNames = new Set();
-    const normSt = v => String(v || '').toLowerCase().replace(/[^0-9a-záéíóöőúüű]/g, '');
+    const normSt = v => String(v || '').toLowerCase().replace(/[^0-9a-z\u00e1\u00e9\u00ed\u00f3\u00f6\u0151\u00fa\u00fc\u0171]/g, '');
     const originN = normSt(o.origin);
     orders.forEach(x => (x.ticketFiles || []).forEach(f0 => {
-      if (f0.name && seenNames.has(f0.name)) return;   // ugyanaz a jegy két levélből
+      if (f0.name && seenNames.has(f0.name)) return;   // ugyanaz a jegy k\u00e9t lev\u00e9lb\u0151l
       if (f0.name) seenNames.add(f0.name);
       const f = Object.assign({}, f0);
-      // régebbi adatoknál a fajta/irány a leírásból is kiolvasható
-      if (!f.kind) { const k = String(f.desc || '').match(/^(Menetjegy|Helyjegy|Beszállókártya|Belépőjegy)/i); if (k) f.kind = k[1][0].toUpperCase() + k[1].slice(1).toLowerCase(); }
+      // r\u00e9gebbi adatokn\u00e1l a fajta/ir\u00e1ny a le\u00edr\u00e1sb\u00f3l is kiolvashat\u00f3
+      if (!f.kind) { const k = String(f.desc || '').match(/^(Menetjegy|Helyjegy|Besz\u00e1ll\u00f3k\u00e1rtya|Bel\u00e9p\u0151jegy)/i); if (k) f.kind = k[1][0].toUpperCase() + k[1].slice(1).toLowerCase(); }
       if (!f.dir && originN) {
-        const parts = String(f.desc || '').split('→');
+        const parts = String(f.desc || '').split('\u2192');
         if (parts.length > 1) {
           if (normSt(parts[0]).endsWith(originN)) f.dir = 'Oda';
           else if (normSt(parts[1]).startsWith(originN)) f.dir = 'Vissza';
@@ -827,7 +827,7 @@
     }));
     let paxHtml = '';
     if (files.length) {
-      const KIND_RANK = { 'Menetjegy': 0, 'Beszállókártya': 1, 'Belépőjegy': 2, 'Helyjegy': 3 };
+      const KIND_RANK = { 'Menetjegy': 0, 'Besz\u00e1ll\u00f3k\u00e1rtya': 1, 'Bel\u00e9p\u0151jegy': 2, 'Helyjegy': 3 };
       const byKind = (a, b) => (KIND_RANK[a.kind] ?? 4) - (KIND_RANK[b.kind] ?? 4);
       const byPax = {};
       files.forEach(f => {
@@ -847,18 +847,18 @@
             const seats = mine.filter(f => f.kind === 'Helyjegy').map(seatOf).filter(Boolean);
             return `<button class="tix-btn dir-btn" data-action="ticketdir" data-group="${esc(group.key)}" data-dir="${dir}" data-pax="${esc(name)}">
                 <span class="tix-label"><span class="tix-kind">${esc(L(dir))}</span>
-                <span class="tix-sub">${esc(mine.length + ' ' + (mine.length > 1 ? t('docs') : t('doc')) + (seats.length ? ' · ' + t('seatShort') + ' ' + seats.join(', ') : ''))}</span></span>
-                <span aria-hidden="true">›</span></button>`;
+                <span class="tix-sub">${esc(mine.length + ' ' + (mine.length > 1 ? t('docs') : t('doc')) + (seats.length ? ' \u00b7 ' + t('seatShort') + ' ' + seats.join(', ') : ''))}</span></span>
+                <span aria-hidden="true">\u203a</span></button>`;
           };
-          return `<div class="pax pax-row"><div class="pax-name">👤 ${esc(name)}</div><div class="pax-tix two">${btn('Oda')}${btn('Vissza')}</div></div>`;
+          return `<div class="pax pax-row"><div class="pax-name">\ud83d\udc64 ${esc(name)}</div><div class="pax-tix two">${btn('Oda')}${btn('Vissza')}</div></div>`;
         }
-        return `<div class="pax"><div class="pax-name">👤 ${esc(name)}</div><div class="pax-tix">
-          ${list.map((f, i) => `<button class="tix-btn" data-action="ticketfile" data-group="${esc(group.key)}" data-file="${esc(f.fileId)}" data-title="${esc(name + ' – ' + (f.desc || t('ticketN', { n: i + 1 })))}">
-            <span aria-hidden="true">🎫</span><span class="tix-label"><span class="tix-kind">${esc(f.kind ? L(f.kind) : (f.desc || t('ticketN', { n: i + 1 })))}</span>${f.kind && f.desc ? `<span class="tix-sub">${esc(f.desc)}</span>` : ''}</span></button>`).join('')}
+        return `<div class="pax"><div class="pax-name">\ud83d\udc64 ${esc(name)}</div><div class="pax-tix">
+          ${list.map((f, i) => `<button class="tix-btn" data-action="ticketfile" data-group="${esc(group.key)}" data-file="${esc(f.fileId)}" data-title="${esc(name + ' \u2013 ' + (f.desc || t('ticketN', { n: i + 1 })))}">
+            <span aria-hidden="true">\ud83c\udfab</span><span class="tix-label"><span class="tix-kind">${esc(f.kind ? L(f.kind) : (f.desc || t('ticketN', { n: i + 1 })))}</span>${f.kind && f.desc ? `<span class="tix-sub">${esc(f.desc)}</span>` : ''}</span></button>`).join('')}
         </div></div>`;
       }).join('');
 
-      // lapozható sorrend a nézegetőhöz: irányonként, utasonként, menetjegy → helyjegy
+      // lapozhat\u00f3 sorrend a n\u00e9zeget\u0151h\u00f6z: ir\u00e1nyonk\u00e9nt, utasonk\u00e9nt, menetjegy \u2192 helyjegy
       state.tripFiles = state.tripFiles || {};
       const seq = {};
       ['Oda', 'Vissza', 'all'].forEach(dir => {
@@ -866,7 +866,7 @@
         names.forEach(name => byPax[name].slice().sort(byKind)
           .filter(f => dir === 'all' || f.dir === dir || f.dir === 'Oda-vissza' || !hasDirs)
           .forEach(f => seq[dir].push({ fileId: f.fileId, pax: name,
-            title: name + ' – ' + [f.dir ? L(f.dir) : '', f.kind ? L(f.kind) : '', f.desc].filter(Boolean).join(' · ') })));
+            title: name + ' \u2013 ' + [f.dir ? L(f.dir) : '', f.kind ? L(f.kind) : '', f.desc].filter(Boolean).join(' \u00b7 ') })));
       });
       state.tripFiles[group.key] = seq;
 
@@ -889,7 +889,7 @@
         <div class="shop-avatar" style="background:hsl(${hashHue(o.webshop || '?')} 55% 42%);font-size:1.2rem" aria-hidden="true">${icon}</div>
         <div class="card-title">
           <h3>${esc(o.item || o.webshop || L('Jegy'))}</h3>
-          <p class="item">${esc([o.webshop, L(o.ticketType)].filter(Boolean).join(' · '))}</p>
+          <p class="item">${esc([o.webshop, L(o.ticketType)].filter(Boolean).join(' \u00b7 '))}</p>
         </div>
         <span class="badge ${tc === 'past' ? 'st-past' : 'st-ticket'}">${esc(tc === 'past' ? t('pastBadge') : L(o.category || 'Jegy'))}</span>
       </div>
@@ -901,8 +901,8 @@
       ${paxHtml ? '' : qrHtml}
       ${(cal || (mapsTarget && tc === 'upcoming')) ? `
       <div class="actions">
-        ${cal ? `<a class="btn btn-primary" href="${esc(cal)}" target="_blank" rel="noopener">📅 ${esc(t('addCal'))}</a>` : ''}
-        ${mapsTarget && tc === 'upcoming' ? `<a class="btn" href="${esc(mapsDirUrl(mapsTarget))}" target="_blank" rel="noopener">🧭 ${esc(t('route'))}</a>` : ''}
+        ${cal ? `<a class="btn btn-primary" href="${esc(cal)}" target="_blank" rel="noopener">\ud83d\udcc5 ${esc(t('addCal'))}</a>` : ''}
+        ${mapsTarget && tc === 'upcoming' ? `<a class="btn" href="${esc(mapsDirUrl(mapsTarget))}" target="_blank" rel="noopener">\ud83e\udded ${esc(t('route'))}</a>` : ''}
       </div>` : ''}
       ${details ? `<details class="more"><summary>${esc(t('details'))}</summary><dl>${details}</dl></details>` : ''}
     </article>`;
@@ -914,7 +914,7 @@
   const FILE_CACHE = 'ck-files-v1';
   const memFiles = {};
 
-  /** A PDF base64 tartalma: előbb a helyi tárból (offline is), különben a backendről. */
+  /** A PDF base64 tartalma: el\u0151bb a helyi t\u00e1rb\u00f3l (offline is), k\u00fcl\u00f6nben a backendr\u0151l. */
   async function getFileB64(id) {
     if (memFiles[id]) return memFiles[id];
     const key = new Request(location.origin + '/__ck_file/' + encodeURIComponent(id));
@@ -927,7 +927,7 @@
     const data = await apiGet({ action: 'qr', id: id }, { timeout: 45000 });
     const b64 = String(data.dataUrl || '').replace(/^data:[^,]*,/, '');
     memFiles[id] = b64;
-    if (cache) { try { await cache.put(key, new Response(b64)); } catch (e) { /* tárhely tele */ } }
+    if (cache) { try { await cache.put(key, new Response(b64)); } catch (e) { /* t\u00e1rhely tele */ } }
     return b64;
   }
 
@@ -962,8 +962,8 @@
   }
 
   /**
-   * Megkeresi a jegyen a 2D kódot (QR / Aztec / DataMatrix): sűrű, kb. négyzetes,
-   * sok világos-sötét váltást tartalmazó terület. Visszaadja a dobozt a canvas pixeleiben, vagy null-t.
+   * Megkeresi a jegyen a 2D k\u00f3dot (QR / Aztec / DataMatrix): s\u0171r\u0171, kb. n\u00e9gyzetes,
+   * sok vil\u00e1gos-s\u00f6t\u00e9t v\u00e1lt\u00e1st tartalmaz\u00f3 ter\u00fclet. Visszaadja a dobozt a canvas pixeleiben, vagy null-t.
    */
   function findCodeBox(canvas) {
     const W = 600;
@@ -993,7 +993,7 @@
         if (ratio > 0.15 && ratio < 0.9 && tr >= 6) codey[gy * gw + gx] = 1;
       }
     }
-    // 1 cellás tágítás, hogy a kód belső üres/teli részei ne vágják szét
+    // 1 cell\u00e1s t\u00e1g\u00edt\u00e1s, hogy a k\u00f3d bels\u0151 \u00fcres/teli r\u00e9szei ne v\u00e1gj\u00e1k sz\u00e9t
     const grown = new Uint8Array(gw * gh);
     for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
       if (!codey[y * gw + x]) continue;
@@ -1025,7 +1025,7 @@
     }
     if (!best) return null;
     const k = canvas.width / W;
-    const pad = Math.max(best.bw, best.bh) * cell * 0.12; // csendes zóna a kód körül
+    const pad = Math.max(best.bw, best.bh) * cell * 0.12; // csendes z\u00f3na a k\u00f3d k\u00f6r\u00fcl
     const x = Math.max(0, (best.x0 * cell - pad) * k);
     const y = Math.max(0, (best.y0 * cell - pad) * k);
     const w = Math.min(canvas.width - x, (best.bw * cell + 2 * pad) * k);
@@ -1064,7 +1064,7 @@
         const canvas = document.createElement('canvas');
         canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
         canvas.setAttribute('role', 'img');
-        canvas.setAttribute('aria-label', (title || 'Jegy') + ' – ' + i + '/' + doc.numPages);
+        canvas.setAttribute('aria-label', (title || 'Jegy') + ' \u2013 ' + i + '/' + doc.numPages);
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
@@ -1075,7 +1075,7 @@
         }
       }
 
-      // A kód nagyítva, élesen újrarajzolva (a jegyből semmi nem vész el: a teljes jegy egy gombnyira van)
+      // A k\u00f3d nagy\u00edtva, \u00e9lesen \u00fajrarajzolva (a jegyb\u0151l semmi nem v\u00e9sz el: a teljes jegy egy gombnyira van)
       let zoom = null;
       if (found) {
         const target = Math.min(window.innerWidth - 24, window.innerHeight * 0.62, 640) * dpr;
@@ -1086,7 +1086,7 @@
         zc.width = Math.round(wv * s2); zc.height = Math.round(hv * s2);
         zc.className = 'code-zoom';
         zc.setAttribute('role', 'img');
-        zc.setAttribute('aria-label', (title || 'Jegy') + ' – kód');
+        zc.setAttribute('aria-label', (title || 'Jegy') + ' \u2013 k\u00f3d');
         const zctx = zc.getContext('2d');
         zctx.fillStyle = '#fff'; zctx.fillRect(0, 0, zc.width, zc.height);
         const vp2 = found.page.getViewport({ scale: s2, offsetX: -xv * s2, offsetY: -yv * s2 });
@@ -1127,7 +1127,7 @@
     }
   }
 
-  /** Előző / Következő a nézegetőben – ellenőrzéskor végig lehet lapozni mindenki jegyét. */
+  /** El\u0151z\u0151 / K\u00f6vetkez\u0151 a n\u00e9zeget\u0151ben \u2013 ellen\u0151rz\u00e9skor v\u00e9gig lehet lapozni mindenki jegy\u00e9t. */
   function renderViewerNav() {
     let nav = $('#viewerNav');
     if (!nav) {
@@ -1152,7 +1152,7 @@
     }));
   }
 
-  /** A közelgő (30 napon belüli) utak jegyeit előre letölti, hogy offline is meglegyenek. */
+  /** A k\u00f6zelg\u0151 (30 napon bel\u00fcli) utak jegyeit el\u0151re let\u00f6lti, hogy offline is meglegyenek. */
   async function prefetchTicketFiles() {
     const soon = Date.now() + 30 * 86400000;
     const ids = [];
@@ -1161,7 +1161,7 @@
       if (ticketCat(o) === 'upcoming' && (!d || d.getTime() < soon)) (o.ticketFiles || []).forEach(f => ids.push(f.fileId));
     });
     for (const id of ids) {
-      try { await getFileB64(id); } catch (e) { return; } // hálózati hiba → később újra
+      try { await getFileB64(id); } catch (e) { return; } // h\u00e1l\u00f3zati hiba \u2192 k\u00e9s\u0151bb \u00fajra
     }
   }
 
@@ -1212,7 +1212,7 @@
     $('#qrDialog .qr-full').classList.remove('pdf-mode');
     state.viewer = null;
     if ($('#viewerNav')) $('#viewerNav').hidden = true;
-    $('#qrTitle').textContent = (o.webshop || '') + (o.item ? ' – ' + o.item : '');
+    $('#qrTitle').textContent = (o.webshop || '') + (o.item ? ' \u2013 ' + o.item : '');
     $('#qrCodeText').textContent = isTicket(o) ? '' : (o.pickupCode || '');
     box.innerHTML = '';
     if (o.qrImage) box.innerHTML = `<img src="${esc(o.qrImage)}" alt="QR">`;
@@ -1264,7 +1264,7 @@
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), timeoutMs || 30000);
     try {
-      // text/plain → nincs CORS preflight (az Apps Script nem kezel OPTIONS kérést)
+      // text/plain \u2192 nincs CORS preflight (az Apps Script nem kezel OPTIONS k\u00e9r\u00e9st)
       const res = await fetch(state.settings.url, {
         method: 'POST',
         redirect: 'follow',
@@ -1313,7 +1313,7 @@
     if (!o) return;
     const prev = { received: o.received, status: o.status, manual: o.manual };
     o.received = value;
-    o.status = value ? 'Átvéve' : (o.pickupCode ? 'Átvehető' : 'Úton van');
+    o.status = value ? '\u00c1tv\u00e9ve' : (o.pickupCode ? '\u00c1tvehet\u0151' : '\u00daton van');
     o.manual = true;
     state.pending.add(id);
     render();
@@ -1336,14 +1336,14 @@
     }
   }
 
-  /* ---------------- Beállítások ---------------- */
+  /* ---------------- Be\u00e1ll\u00edt\u00e1sok ---------------- */
   function openSettings() {
     $('#inpUrl').value = state.settings.url || '';
     $('#inpToken').value = state.settings.token || '';
     $('#inpInterval').value = String(state.settings.interval || 0);
     $('#inpHideOld').checked = !!state.settings.hideOld;
     $('#testResult').textContent = '';
-    Object.keys(STYLE_FONTS).forEach(loadStyleFont);   // az „Aa” minták a saját betűjükkel látszódjanak
+    Object.keys(STYLE_FONTS).forEach(loadStyleFont);   // az \u201eAa\u201d mint\u00e1k a saj\u00e1t bet\u0171j\u00fckkel l\u00e1tsz\u00f3djanak
     applyPrefs();
     $('#settingsDialog').showModal();
   }
@@ -1360,7 +1360,7 @@
   function validUrl(u) {
     try { const x = new URL(u); return x.protocol === 'https:'; } catch (e) { return false; }
   }
-  /** A böngésző által mutatott „echo” cím csak egy elmentett választ ad vissza – ezt kiszűrjük. */
+  /** A b\u00f6ng\u00e9sz\u0151 \u00e1ltal mutatott \u201eecho\u201d c\u00edm csak egy elmentett v\u00e1laszt ad vissza \u2013 ezt kisz\u0171rj\u00fck. */
   const isEchoUrl = u => /googleusercontent\.com\/macros\/echo/i.test(u);
 
   function saveSettings(s) {
@@ -1383,7 +1383,7 @@
       const data = await apiGet({ action: 'list' }, { timeout: 20000 });
       out.textContent = t('testOk', { n: data.count });
     } catch (e) {
-      out.textContent = e instanceof TypeError ? t('netErr') : '❌ ' + e.message;
+      out.textContent = e instanceof TypeError ? t('netErr') : '\u274c ' + e.message;
     } finally {
       state.settings = old;
     }
@@ -1406,7 +1406,7 @@
       }) + (st.lastError ? '\n' + (/429|quota|RESOURCE_EXHAUSTED/i.test(st.lastError) ? t('rateLimited') : st.lastError) : '');
       refresh(true);
     } catch (e) {
-      $('#testResult').textContent = '❌ ' + e.message;
+      $('#testResult').textContent = '\u274c ' + e.message;
     } finally {
       state.settings = old;
       btn.disabled = false;
@@ -1419,7 +1419,7 @@
     if (min > 0) state.timer = setInterval(() => { if (!document.hidden) refresh(true); }, min * 60000);
   }
 
-  /** Gyors beállítás linkkel: index.html#url=...&token=... (a hash nem megy el a szerverre). */
+  /** Gyors be\u00e1ll\u00edt\u00e1s linkkel: index.html#url=...&token=... (a hash nem megy el a szerverre). */
   function importFromHash() {
     if (!location.hash || location.hash.length < 5) return false;
     const p = new URLSearchParams(location.hash.slice(1));
@@ -1433,7 +1433,7 @@
     return false;
   }
 
-  /* ---------------- Események ---------------- */
+  /* ---------------- Esem\u00e9nyek ---------------- */
   function bind() {
     $('#btnRefresh').addEventListener('click', () => refresh(false));
     $('#btnSettings').addEventListener('click', openSettings);
@@ -1454,7 +1454,7 @@
       refresh(false);
     });
 
-    // Megjelenés: azonnal érvényes és mentődik (a Mégse nem vonja vissza)
+    // Megjelen\u00e9s: azonnal \u00e9rv\u00e9nyes \u00e9s ment\u0151dik (a M\u00e9gse nem vonja vissza)
     document.addEventListener('click', (e) => {
       const lb = e.target.closest('[data-lang]');
       if (lb) { setPref('lang', lb.dataset.lang); return; }
@@ -1530,8 +1530,8 @@
     window.addEventListener('load', () => render());
   }
 
-  /* ---------------- Indítás ---------------- */
-  /** Gyorsmenü / widget-koppintás: index.html?view=tickets vagy ?view=parcels&f=pickup */
+  /* ---------------- Ind\u00edt\u00e1s ---------------- */
+  /** Gyorsmen\u00fc / widget-koppint\u00e1s: index.html?view=tickets vagy ?view=parcels&f=pickup */
   function applyUrlParams() {
     const q = new URLSearchParams(location.search);
     const v = q.get('view'), f = q.get('f');

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Csomi kiskedvencek – animált SVG-k (cica, kutya, fóka, galamb)
-   Az animációk a styles.css "pet-" osztályaiban vannak; reduced-motion esetén állnak.
+   Csomi kiskedvencek \u2013 anim\u00e1lt SVG-k (cica, kutya, f\u00f3ka, galamb)
+   Az anim\u00e1ci\u00f3k a styles.css "pet-" oszt\u00e1lyaiban vannak; reduced-motion eset\u00e9n \u00e1llnak.
    ========================================================================== */
 (function () {
   'use strict';
@@ -45,7 +45,7 @@
 </svg>`;
 
   const SEAL = `
-<svg class="pet pet-seal" viewBox="0 0 120 80" role="img" aria-label="fóka">
+<svg class="pet pet-seal" viewBox="0 0 120 80" role="img" aria-label="f\u00f3ka">
   <g class="pet-bob">
     <g class="pet-box"><rect x="50" y="2" width="20" height="16" rx="3" fill="#c98b4f"/><rect x="58" y="2" width="4" height="16" fill="#f2c14e"/></g>
     <g class="pet-flip pet-flip-l"><path d="M26 70 q-14 4 -18 -5 q9 -3 20 -2 z" fill="#7f93a8"/></g>
