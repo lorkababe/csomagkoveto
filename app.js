@@ -32,6 +32,7 @@
     settings: Object.assign({ url: '', token: '', interval: 5, hideOld: true }, store.get(LS.settings, {})),
     prefs: Object.assign({ lang: guessLang(), theme: 'default', style: 'classic', mascot: 'none' }, store.get(LS.prefs, {})),
     orders: [],
+    pageCounts: store.get('ck_pages_v1', {}),
     updated: null,
     filter: store.get(LS.filter, null),
     view: store.get(LS.view, 'parcels'),
@@ -124,7 +125,7 @@
       rateLimited: '\u23f3 A Gemini ingyenes kerete most betelt \u2013 p\u00e1r perc m\u00falva mag\u00e1t\u00f3l \u00fajrapr\u00f3b\u00e1lja.',
       notReady: 'M\u00e9g nem vehet\u0151 \u00e1t', storeCode: 'Rendel\u00e9ssz\u00e1m \u2013 mondd be a pultn\u00e1l', openingHours: 'Nyitva: {h}',
       mascotStoreCat: 'Mia\u00fa! \u00c1tveheted a boltban.', mascotStoreSeal: 'Arf! \u00c1tveheted a boltban.',
-      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
+      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} jegy \u00b7 {b} foglal\u00e1s', seatWord: 'sz\u00e9k', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
       paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegy\u00e9t, a K\u00f6vetkez\u0151 \u203a-vel j\u00f6n a helyjegye, majd a k\u00f6vetkez\u0151 utas.'
     },
     en: {
@@ -186,7 +187,7 @@
       rateLimited: '\u23f3 Gemini free quota is used up for now \u2013 it will retry automatically in a few minutes.',
       notReady: 'Not ready for pickup yet', storeCode: 'Order number \u2013 tell it at the counter', openingHours: 'Open: {h}',
       mascotStoreCat: 'Meow! Ready for pickup in store.', mascotStoreSeal: 'Arf! Ready for pickup in store.',
-      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
+      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} tickets \u00b7 {b} bookings', seatWord: 'seat', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
       paxNote: 'Outbound/Return opens the passenger\u2019s ticket; Next \u203a shows the seat reservation, then the next passenger.'
     }
   };
@@ -828,6 +829,21 @@
       }
       files.push(f);
     }));
+    // Egy PDF-ben t\u00f6bb jegy (pl. mozi: 3 oldal = 3 jegy) \u2192 oldalank\u00e9nt k\u00fcl\u00f6n jegy
+    const pc = state.pageCounts || {};
+    const seatNums = (String(o.seat || '').match(/sor\D*?((?:\d+\s*[,.\-\u2013]?\s*)+)/i) || [])[1];
+    const seatList = seatNums ? seatNums.split(/[^\d]+/).filter(Boolean) : [];
+    for (let k = files.length - 1; k >= 0; k--) {
+      const f = files[k], n = pc[f.fileId] || 1;
+      if (n > 1 && !f.page) {
+        const parts = [];
+        for (let pg = 1; pg <= n; pg++) {
+          const seat = seatList.length === n ? seatList[pg - 1] + '. ' + t('seatWord') : '';
+          parts.push(Object.assign({}, f, { page: pg, desc: [f.desc, seat, pg + '/' + n].filter(Boolean).join(' \u00b7 ') }));
+        }
+        files.splice(k, 1, ...parts);
+      }
+    }
     let paxHtml = '';
     if (files.length) {
       const KIND_RANK = { 'Menetjegy': 0, 'Besz\u00e1ll\u00f3k\u00e1rtya': 1, 'Bel\u00e9p\u0151jegy': 2, 'Helyjegy': 3 };
@@ -856,7 +872,7 @@
           return `<div class="pax pax-row"><div class="pax-name">\ud83d\udc64 ${esc(name)}</div><div class="pax-tix two">${btn('Oda')}${btn('Vissza')}</div></div>`;
         }
         return `<div class="pax"><div class="pax-name">\ud83d\udc64 ${esc(name)}</div><div class="pax-tix">
-          ${list.map((f, i) => `<button class="tix-btn" data-action="ticketfile" data-group="${esc(group.key)}" data-file="${esc(f.fileId)}" data-title="${esc(name + ' \u2013 ' + (f.desc || t('ticketN', { n: i + 1 })))}">
+          ${list.map((f, i) => `<button class="tix-btn" data-action="ticketfile" data-group="${esc(group.key)}" data-file="${esc(f.fileId)}" data-page="${f.page || ''}" data-title="${esc(name + ' \u2013 ' + (f.desc || t('ticketN', { n: i + 1 })))}">
             <span aria-hidden="true">\ud83c\udfab</span><span class="tix-label"><span class="tix-kind">${esc(f.kind ? L(f.kind) : (f.desc || t('ticketN', { n: i + 1 })))}</span>${f.kind && f.desc ? `<span class="tix-sub">${esc(f.desc)}</span>` : ''}</span></button>`).join('')}
         </div></div>`;
       }).join('');
@@ -868,7 +884,7 @@
         seq[dir] = [];
         names.forEach(name => byPax[name].slice().sort(byKind)
           .filter(f => dir === 'all' || f.dir === dir || f.dir === 'Oda-vissza' || !hasDirs)
-          .forEach(f => seq[dir].push({ fileId: f.fileId, pax: name,
+          .forEach(f => seq[dir].push({ fileId: f.fileId, page: f.page || 0, pax: name,
             title: name + ' \u2013 ' + [f.dir ? L(f.dir) : '', f.kind ? L(f.kind) : '', f.desc].filter(Boolean).join(' \u00b7 ') })));
       });
       state.tripFiles[group.key] = seq;
@@ -876,7 +892,8 @@
       paxHtml = `
       <div class="pax-box" data-group="${esc(group.key)}">
         <div class="pax-head"><strong>${esc(t('passengers'))}</strong>
-          <span class="muted small">${esc(t('paxSummary', { p: names.length, b: Math.max(refs.length, 1) }))}</span></div>
+          <span class="muted small">${esc(hasDirs ? t('paxSummary', { p: names.length, b: Math.max(refs.length, 1) })
+            : t('ticketSummary', { n: files.length, b: Math.max(refs.length, 1) }))}</span></div>
         ${rows}
         ${hasDirs ? `<p class="muted small pax-note">${esc(t('paxNote'))}</p>` : ''}
       </div>`;
@@ -1037,7 +1054,7 @@
     return { x, y, w, h };
   }
 
-  async function openTicketFile(fileId, title) {
+  async function openTicketFile(fileId, title, onlyPage) {
     const wrap = $('#qrDialog .qr-full');
     const box = $('#qrFullBox');
     wrap.classList.add('pdf-mode');
@@ -1060,7 +1077,10 @@
       const cssWidth = Math.min(window.innerWidth - 32, 820);
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       let found = null;
-      for (let i = 1; i <= doc.numPages; i++) {
+      notePageCount(fileId, doc.numPages);
+      const from = onlyPage && onlyPage <= doc.numPages ? onlyPage : 1;
+      const to = onlyPage && onlyPage <= doc.numPages ? onlyPage : doc.numPages;
+      for (let i = from; i <= to; i++) {
         const page = await doc.getPage(i);
         const base = page.getViewport({ scale: 1 });
         const sc = (cssWidth * dpr) / base.width;
@@ -1152,21 +1172,43 @@
       const n = v.i + Number(b.dataset.nav);
       if (n < 0 || n >= v.list.length) return;
       v.i = n;
-      openTicketFile(v.list[n].fileId, v.list[n].title);
+      openTicketFile(v.list[n].fileId, v.list[n].title, v.list[n].page);
     }));
   }
 
   /** A k\u00f6zelg\u0151 (30 napon bel\u00fcli) utak jegyeit el\u0151re let\u00f6lti, hogy offline is meglegyenek. */
+  /** PDF-oldalsz\u00e1m megjegyz\u00e9se (t\u00f6bb jegy egy PDF-ben); v\u00e1ltoz\u00e1skor \u00fajrarajzol. */
+  function notePageCount(fileId, n, silent) {
+    state.pageCounts = state.pageCounts || store.get('ck_pages_v1', {});
+    if (state.pageCounts[fileId] === n) return;
+    state.pageCounts[fileId] = n;
+    store.set('ck_pages_v1', state.pageCounts);
+    if (silent) return true;
+    if (!$('#qrDialog').open) render(); else state.needsRender = true;
+  }
+
   async function prefetchTicketFiles() {
     const soon = Date.now() + 30 * 86400000;
     const ids = [];
     state.orders.filter(isTicket).forEach(o => {
       const d = parseDate(o.start);
-      if (ticketCat(o) === 'upcoming' && (!d || d.getTime() < soon)) (o.ticketFiles || []).forEach(f => ids.push(f.fileId));
+      const recent = d && d.getTime() > Date.now() - 2 * 86400000;
+      if ((ticketCat(o) === 'upcoming' || recent) && (!d || d.getTime() < soon)) (o.ticketFiles || []).forEach(f => ids.push(f.fileId));
     });
+    state.pageCounts = state.pageCounts || store.get('ck_pages_v1', {});
+    let changed = false;
     for (const id of ids) {
-      try { await getFileB64(id); } catch (e) { return; } // h\u00e1l\u00f3zati hiba \u2192 k\u00e9s\u0151bb \u00fajra
+      let b64;
+      try { b64 = await getFileB64(id); } catch (e) { return; } // h\u00e1l\u00f3zati hiba \u2192 k\u00e9s\u0151bb \u00fajra
+      if (!state.pageCounts[id]) {
+        try {
+          const lib = await loadPdfJs();
+          const doc = await lib.getDocument({ data: b64ToBytes(b64) }).promise;
+          if (notePageCount(id, doc.numPages, true) && doc.numPages > 1) changed = true;
+        } catch (e) { /* nem kritikus */ }
+      }
     }
+    if (changed) { if (!$('#qrDialog').open) render(); else state.needsRender = true; }
   }
 
   /* ---------------- QR ---------------- */
@@ -1524,11 +1566,11 @@
         const list = seq[btn.dataset.action === 'ticketdir' ? btn.dataset.dir : 'all'] || [];
         let i = btn.dataset.action === 'ticketdir'
           ? list.findIndex(x => x.pax === btn.dataset.pax)
-          : list.findIndex(x => x.fileId === btn.dataset.file);
+          : list.findIndex(x => x.fileId === btn.dataset.file && String(x.page || '') === String(btn.dataset.page || ''));
         if (i < 0) i = 0;
-        if (!list.length) { openTicketFile(btn.dataset.file, btn.dataset.title); return; }
+        if (!list.length) { openTicketFile(btn.dataset.file, btn.dataset.title, Number(btn.dataset.page) || 0); return; }
         state.viewer = { list: list, i: i };
-        openTicketFile(list[i].fileId, list[i].title);
+        openTicketFile(list[i].fileId, list[i].title, list[i].page);
       }
 
     });
@@ -1542,7 +1584,7 @@
       if (e.target.closest('.qr-full-box') || e.target.closest('.pdf-mode') || e.target.closest('.viewer-nav')) { if (e.target.id === 'btnQrClose') closeQr(); return; }
       if (e.target.id !== 'btnQrClose') closeQr();
     });
-    $('#qrDialog').addEventListener('close', () => { $('#qrDialog .qr-full').classList.remove('pdf-mode'); if (state.wakeLock) { state.wakeLock.release().catch(() => {}); state.wakeLock = null; } });
+    $('#qrDialog').addEventListener('close', () => { if (state.needsRender) { state.needsRender = false; render(); } $('#qrDialog .qr-full').classList.remove('pdf-mode'); if (state.wakeLock) { state.wakeLock.release().catch(() => {}); state.wakeLock = null; } });
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.updated && Date.now() - new Date(state.updated).getTime() > 60000) refresh(true);
