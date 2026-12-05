@@ -599,7 +599,9 @@ function saveTicketFile_(orderId, pdf, passenger, desc, messageId, kind, dir) {
   if (last >= 2) {
     const rows = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
     for (let i = 0; i < rows.length; i++) {
-      if (String(rows[i][map.FajlNev]) === pdf.name && String(rows[i][map.MessageID]) === messageId) {
+      // ugyanaz a jegyfájl (pl. az eredeti levélben és a továbbított példányban is) csak egyszer kerül be
+      if (String(rows[i][map.FajlNev]) === pdf.name &&
+          (String(rows[i][map.MessageID]) === messageId || String(rows[i][map.RendelesID]) === String(orderId))) {
         // már mentve – csak a leírást/nevet frissítjük, ha most jobb jött
         if (passenger) sh.getRange(i + 2, map.Utas + 1).setValue(passenger);
         if (desc) sh.getRange(i + 2, map.Leiras + 1).setValue(desc);
@@ -1330,6 +1332,13 @@ function testGeminiTicket() {
   const res = callGemini_('Sikeres megrendelés – START Europa jegy', 'MÁV <noreply@mav.hu>', new Date(), body, []);
   Logger.log(JSON.stringify(res, null, 2));
   Logger.log('Normalizálva: ' + JSON.stringify(normalizeAiResult_(res, 'teszt', 'TESZT-THREAD'), null, 2));
+}
+
+/** A három bécsi MÁV-vásárlás azonnali feldolgozása (egyszeri segédfüggvény). */
+function feldolgozMavJegyek() {
+  ['1a22bc433ce324f1', '1a237c63a9b8a5a2', '1a240590ee540c38'].forEach(function (id) {
+    try { processSingleThread(id); } catch (e) { Logger.log(id + ' HIBA: ' + e.message); }
+  });
 }
 
 /** Egy konkrét Gmail-szál (URL végéből vagy getId()) feldolgozása – hibakereséshez. */

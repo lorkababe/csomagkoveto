@@ -723,7 +723,24 @@
         ${refs.map(r => `<button class="ref-chip" data-action="copy" data-value="${esc(r)}" aria-label="${esc(t('copyRef'))} ${esc(r)}"><code>${esc(r)}</code> 📋</button>`).join('')}</div>` : '';
 
     const files = [];
-    orders.forEach(x => (x.ticketFiles || []).forEach(f => files.push(f)));
+    const seenNames = new Set();
+    const normSt = v => String(v || '').toLowerCase().replace(/[^0-9a-záéíóöőúüű]/g, '');
+    const originN = normSt(o.origin);
+    orders.forEach(x => (x.ticketFiles || []).forEach(f0 => {
+      if (f0.name && seenNames.has(f0.name)) return;   // ugyanaz a jegy két levélből
+      if (f0.name) seenNames.add(f0.name);
+      const f = Object.assign({}, f0);
+      // régebbi adatoknál a fajta/irány a leírásból is kiolvasható
+      if (!f.kind) { const k = String(f.desc || '').match(/^(Menetjegy|Helyjegy|Beszállókártya|Belépőjegy)/i); if (k) f.kind = k[1][0].toUpperCase() + k[1].slice(1).toLowerCase(); }
+      if (!f.dir && originN) {
+        const parts = String(f.desc || '').split('→');
+        if (parts.length > 1) {
+          if (normSt(parts[0]).endsWith(originN)) f.dir = 'Oda';
+          else if (normSt(parts[1]).startsWith(originN)) f.dir = 'Vissza';
+        }
+      }
+      files.push(f);
+    }));
     let paxHtml = '';
     if (files.length) {
       const KIND_RANK = { 'Menetjegy': 0, 'Beszállókártya': 1, 'Belépőjegy': 2, 'Helyjegy': 3 };
