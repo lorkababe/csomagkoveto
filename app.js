@@ -33,6 +33,7 @@
     prefs: Object.assign({ lang: guessLang(), theme: 'default', style: 'classic', mascot: 'none' }, store.get(LS.prefs, {})),
     orders: [],
     pageCounts: store.get('ck_pages_v1', {}),
+    codeMap: store.get('ck_codes_v1', {}),
     updated: null,
     filter: store.get(LS.filter, null),
     view: store.get(LS.view, 'parcels'),
@@ -125,7 +126,7 @@
       rateLimited: '\u23f3 A Gemini ingyenes kerete most betelt \u2013 p\u00e1r perc m\u00falva mag\u00e1t\u00f3l \u00fajrapr\u00f3b\u00e1lja.',
       notReady: 'M\u00e9g nem vehet\u0151 \u00e1t', storeCode: 'Rendel\u00e9ssz\u00e1m \u2013 mondd be a pultn\u00e1l', openingHours: 'Nyitva: {h}',
       mascotStoreCat: 'Mia\u00fa! \u00c1tveheted a boltban.', mascotStoreSeal: 'Arf! \u00c1tveheted a boltban.',
-      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} jegy \u00b7 {b} foglal\u00e1s', seatWord: 'sz\u00e9k', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
+      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
       paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegy\u00e9t, a K\u00f6vetkez\u0151 \u203a-vel j\u00f6n a helyjegye, majd a k\u00f6vetkez\u0151 utas.'
     },
     en: {
@@ -187,7 +188,7 @@
       rateLimited: '\u23f3 Gemini free quota is used up for now \u2013 it will retry automatically in a few minutes.',
       notReady: 'Not ready for pickup yet', storeCode: 'Order number \u2013 tell it at the counter', openingHours: 'Open: {h}',
       mascotStoreCat: 'Meow! Ready for pickup in store.', mascotStoreSeal: 'Arf! Ready for pickup in store.',
-      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} tickets \u00b7 {b} bookings', seatWord: 'seat', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
+      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
       paxNote: 'Outbound/Return opens the passenger\u2019s ticket; Next \u203a shows the seat reservation, then the next passenger.'
     }
   };
@@ -833,8 +834,30 @@
     const pc = state.pageCounts || {};
     const seatNums = (String(o.seat || '').match(/sor\D*?((?:\d+\s*[,.\-\u2013]?\s*)+)/i) || [])[1];
     const seatList = seatNums ? seatNums.split(/[^\d]+/).filter(Boolean) : [];
+    const cm = state.codeMap || {};
+    const paxN = Number((String(o.item || '').match(/(\d+)\s*f\u0151/) || [])[1]) || 0;
     for (let k = files.length - 1; k >= 0; k--) {
       const f = files[k], n = pc[f.fileId] || 1;
+      const info = o.category === 'Esem\u00e9ny' ? cm[f.fileId] : null;
+      if (info && info.codes.length && !f.page) {
+        // k\u00f3donk\u00e9nt k\u00fcl\u00f6n \u201ejegy\u201d: t\u00f6bb QR egy oldalon, k\u00f6z\u00f6s QR t\u00f6bb f\u0151re, b\u00fcf\u00e9-QR k\u00fcl\u00f6n
+        const tix = info.codes.filter(c => c.kind === 'ticket');
+        const parts = info.codes.map(c => {
+          const ti = tix.indexOf(c);
+          let label, sub = [];
+          if (c.kind === 'food') { label = t('foodCode'); }
+          else {
+            label = L('Bel\u00e9p\u0151jegy');
+            if (tix.length === 1 && (c.n > 1 || paxN > 1)) sub.push(t('sharedCode', { n: c.n || paxN }));
+            else if (seatList.length === tix.length) sub.push(seatList[ti] + '. ' + t('seatWord'));
+            if (tix.length > 1) sub.push((ti + 1) + '/' + tix.length);
+          }
+          return Object.assign({}, f, { page: c.page, code: c.i + 1, kind: c.kind === 'food' ? 'B\u00fcf\u00e9' : f.kind || 'Bel\u00e9p\u0151jegy',
+            label: label, desc: [f.desc].concat(sub).filter(Boolean).join(' \u00b7 ') });
+        });
+        files.splice(k, 1, ...parts);
+        continue;
+      }
       if (n > 1 && !f.page) {
         const parts = [];
         for (let pg = 1; pg <= n; pg++) {
@@ -872,8 +895,8 @@
           return `<div class="pax pax-row"><div class="pax-name">\ud83d\udc64 ${esc(name)}</div><div class="pax-tix two">${btn('Oda')}${btn('Vissza')}</div></div>`;
         }
         return `<div class="pax"><div class="pax-name">\ud83d\udc64 ${esc(name)}</div><div class="pax-tix">
-          ${list.map((f, i) => `<button class="tix-btn" data-action="ticketfile" data-group="${esc(group.key)}" data-file="${esc(f.fileId)}" data-page="${f.page || ''}" data-title="${esc(name + ' \u2013 ' + (f.desc || t('ticketN', { n: i + 1 })))}">
-            <span aria-hidden="true">\ud83c\udfab</span><span class="tix-label"><span class="tix-kind">${esc(f.kind ? L(f.kind) : (f.desc || t('ticketN', { n: i + 1 })))}</span>${f.kind && f.desc ? `<span class="tix-sub">${esc(f.desc)}</span>` : ''}</span></button>`).join('')}
+          ${list.map((f, i) => `<button class="tix-btn" data-action="ticketfile" data-group="${esc(group.key)}" data-file="${esc(f.fileId)}" data-page="${f.page || ''}" data-code="${f.code || ''}" data-title="${esc(name + ' \u2013 ' + (f.desc || t('ticketN', { n: i + 1 })))}">
+            <span aria-hidden="true">${f.kind === 'B\u00fcf\u00e9' ? '\ud83c\udf7f' : '\ud83c\udfab'}</span><span class="tix-label"><span class="tix-kind">${esc(f.label || (f.kind ? L(f.kind) : (f.desc || t('ticketN', { n: i + 1 }))))}</span>${f.kind && f.desc ? `<span class="tix-sub">${esc(f.desc)}</span>` : ''}</span></button>`).join('')}
         </div></div>`;
       }).join('');
 
@@ -884,8 +907,8 @@
         seq[dir] = [];
         names.forEach(name => byPax[name].slice().sort(byKind)
           .filter(f => dir === 'all' || f.dir === dir || f.dir === 'Oda-vissza' || !hasDirs)
-          .forEach(f => seq[dir].push({ fileId: f.fileId, page: f.page || 0, pax: name,
-            title: name + ' \u2013 ' + [f.dir ? L(f.dir) : '', f.kind ? L(f.kind) : '', f.desc].filter(Boolean).join(' \u00b7 ') })));
+          .forEach(f => seq[dir].push({ fileId: f.fileId, page: f.page || 0, code: f.code || 0, pax: name,
+            title: name + ' \u2013 ' + [f.dir ? L(f.dir) : '', f.label || (f.kind ? L(f.kind) : ''), f.desc].filter(Boolean).join(' \u00b7 ') })));
       });
       state.tripFiles[group.key] = seq;
 
@@ -986,7 +1009,7 @@
    * Megkeresi a jegyen a 2D k\u00f3dot (QR / Aztec / DataMatrix): s\u0171r\u0171, kb. n\u00e9gyzetes,
    * sok vil\u00e1gos-s\u00f6t\u00e9t v\u00e1lt\u00e1st tartalmaz\u00f3 ter\u00fclet. Visszaadja a dobozt a canvas pixeleiben, vagy null-t.
    */
-  function findCodeBox(canvas) {
+  function findCodeBox(canvas, multi) {
     const W = 600;
     const H = Math.max(1, Math.round(canvas.height * W / canvas.width));
     const c = document.createElement('canvas');
@@ -1025,6 +1048,7 @@
     }
     const seen = new Uint8Array(gw * gh);
     let best = null;
+    const all = [];
     for (let i = 0; i < gw * gh; i++) {
       if (!grown[i] || seen[i]) continue;
       const stack = [i]; seen[i] = 1;
@@ -1042,10 +1066,23 @@
       if (x1 < 0) continue;
       const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
       const aspect = bw / bh, fill = n / (bw * bh);
-      if (bw >= 5 && bh >= 5 && aspect > 0.5 && aspect < 2 && fill > 0.3 && (!best || n > best.n)) best = { x0, y0, bw, bh, n };
+      if (bw >= 5 && bh >= 5 && aspect > 0.5 && aspect < 2 && fill > 0.3) {
+        all.push({ x0, y0, bw, bh, n });
+        if (!best || n > best.n) best = { x0, y0, bw, bh, n };
+      }
     }
-    if (!best) return null;
+    if (!best) return multi ? [] : null;
     const k = canvas.width / W;
+    const toBox = (b) => {
+      const pad = Math.max(b.bw, b.bh) * cell * 0.12;
+      const x = Math.max(0, (b.x0 * cell - pad) * k), y = Math.max(0, (b.y0 * cell - pad) * k);
+      return { x, y, w: Math.min(canvas.width - x, (b.bw * cell + 2 * pad) * k), h: Math.min(canvas.height - y, (b.bh * cell + 2 * pad) * k) };
+    };
+    if (multi) {
+      // minden k\u00f3d az oldalon (a log\u00f3k/zaj kisz\u0171r\u00e9s\u00e9re: legal\u00e1bb a legnagyobb k\u00f3d harmada)
+      return all.filter(b => b.bw * b.bh >= best.bw * best.bh * 0.33)
+        .sort((a, b) => (Math.abs(a.y0 - b.y0) > 3 ? a.y0 - b.y0 : a.x0 - b.x0)).map(toBox);
+    }
     const pad = Math.max(best.bw, best.bh) * cell * 0.12; // csendes z\u00f3na a k\u00f3d k\u00f6r\u00fcl
     const x = Math.max(0, (best.x0 * cell - pad) * k);
     const y = Math.max(0, (best.y0 * cell - pad) * k);
@@ -1054,7 +1091,7 @@
     return { x, y, w, h };
   }
 
-  async function openTicketFile(fileId, title, onlyPage) {
+  async function openTicketFile(fileId, title, onlyPage, codeNo) {
     const wrap = $('#qrDialog .qr-full');
     const box = $('#qrFullBox');
     wrap.classList.add('pdf-mode');
@@ -1068,6 +1105,10 @@
     let b64;
     try { b64 = await getFileB64(fileId); }
     catch (e) { box.innerHTML = `<p>${esc(t('qrLoadFail'))}</p><p class="muted small">${esc(e.message)}</p>`; return; }
+    const isEventFile = state.orders.some(o => o.category === '\u0045sem\u00e9ny' && (o.ticketFiles || []).some(f => f.fileId === fileId));
+    if (isEventFile && !(state.codeMap || {})[fileId]) {
+      analyzeCodes(fileId, b64).then(() => { if (!$('#qrDialog').open) render(); else state.needsRender = true; }).catch(() => {});
+    }
 
     try {
       const lib = await loadPdfJs();
@@ -1094,7 +1135,9 @@
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
         pages.appendChild(canvas);
         if (!found) {
-          const b = findCodeBox(canvas);
+          let b = null;
+          if (codeNo) { const all = findCodeBox(canvas, true); b = all[codeNo - 1] || all[0] || null; }
+          else b = findCodeBox(canvas);
           if (b) found = { page, sc, b };
         }
       }
@@ -1172,11 +1215,54 @@
       const n = v.i + Number(b.dataset.nav);
       if (n < 0 || n >= v.list.length) return;
       v.i = n;
-      openTicketFile(v.list[n].fileId, v.list[n].title, v.list[n].page);
+      openTicketFile(v.list[n].fileId, v.list[n].title, v.list[n].page, v.list[n].code);
     }));
   }
 
   /** A k\u00f6zelg\u0151 (30 napon bel\u00fcli) utak jegyeit el\u0151re let\u00f6lti, hogy offline is meglegyenek. */
+  const TICKET_RE = /jegy|ticket|bel\u00e9p|belep|sz\u00e9k|szek|\bsor\b|terem|seat|row|admit/i;
+  const FOOD_RE = /b\u00fcf\u00e9|bufe|men\u00fc|menu|popcorn|nacho|\u00fcd\u00edt\u0151|udito|ital|snack|kaja|food|drink|combo|komb\u00f3|hot\s*dog|concession|bar\b|kupon|voucher/i;
+  /** Egy jegy-PDF \u00f6sszes QR-/vonalk\u00f3dja oldalank\u00e9nt, a k\u00f6rnyez\u0151 sz\u00f6veg alapj\u00e1n c\u00edmk\u00e9zve (jegy / b\u00fcf\u00e9). */
+  async function analyzeCodes(fileId, b64) {
+    const lib = await loadPdfJs();
+    const doc = await lib.getDocument({ data: b64ToBytes(b64) }).promise;
+    const codes = [];
+    for (let pn = 1; pn <= doc.numPages; pn++) {
+      const page = await doc.getPage(pn);
+      const base = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: 1000 / base.width });
+      const cv = document.createElement('canvas');
+      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: cx, viewport: vp }).promise;
+      const boxes = findCodeBox(cv, true);
+      if (!boxes.length) continue;
+      let items = [];
+      try {
+        const tc = await page.getTextContent();
+        items = tc.items.map(it => { const pt = vp.convertToViewportPoint(it.transform[4], it.transform[5]); return { x: pt[0], y: pt[1], s: it.str }; });
+      } catch (e) { items = []; }
+      boxes.forEach((b, i) => {
+        // a k\u00f3d felett/mellett/alatt l\u00e9v\u0151 sz\u00f6veg d\u00f6nti el, mire val\u00f3
+        // a k\u00f3dhoz LEGK\u00d6ZELEBBI kulcssz\u00f3 d\u00f6nt (jegy vagy b\u00fcf\u00e9); a v\u00edzszintes t\u00e1vols\u00e1g t\u00f6bbet sz\u00e1m\u00edt
+        const cxm = b.x + b.w / 2, cym = b.y + b.h / 2;
+        const dist = it => Math.hypot((it.x - cxm) * 1.6, it.y - cym);
+        const kw = items.filter(it => FOOD_RE.test(it.s) || TICKET_RE.test(it.s)).sort((p, q) => dist(p) - dist(q));
+        const food = kw.length > 0 && FOOD_RE.test(kw[0].s) && dist(kw[0]) < b.h * 3;
+        const cnt = items.filter(it => /(\d+)\s*(db|jegy|f\u0151|fo|szem\u00e9ly|ticket)/i.test(it.s)).sort((p, q) => dist(p) - dist(q))[0];
+        const m = cnt && dist(cnt) < b.h * 3 ? cnt.s.match(/(\d+)\s*(db|jegy|f\u0151|fo|szem\u00e9ly|ticket)/i) : null;
+        codes.push({ page: pn, i: i, kind: food ? 'food' : 'ticket', n: m ? Number(m[1]) : 0,
+          box: { x: b.x / cv.width, y: b.y / cv.height, w: b.w / cv.width, h: b.h / cv.height } });
+      });
+    }
+    state.codeMap = state.codeMap || {};
+    state.codeMap[fileId] = { pages: doc.numPages, codes: codes };
+    store.set('ck_codes_v1', state.codeMap);
+    notePageCount(fileId, doc.numPages, true);
+    return codes;
+  }
+
   /** PDF-oldalsz\u00e1m megjegyz\u00e9se (t\u00f6bb jegy egy PDF-ben); v\u00e1ltoz\u00e1skor \u00fajrarajzol. */
   function notePageCount(fileId, n, silent) {
     state.pageCounts = state.pageCounts || store.get('ck_pages_v1', {});
@@ -1190,7 +1276,9 @@
   async function prefetchTicketFiles() {
     const soon = Date.now() + 30 * 86400000;
     const ids = [];
+    const eventIds = new Set();
     state.orders.filter(isTicket).forEach(o => {
+      if (o.category === 'Esem\u00e9ny') (o.ticketFiles || []).forEach(f => eventIds.add(f.fileId));
       const d = parseDate(o.start);
       const recent = d && d.getTime() > Date.now() - 2 * 86400000;
       if ((ticketCat(o) === 'upcoming' || recent) && (!d || d.getTime() < soon)) (o.ticketFiles || []).forEach(f => ids.push(f.fileId));
@@ -1200,7 +1288,9 @@
     for (const id of ids) {
       let b64;
       try { b64 = await getFileB64(id); } catch (e) { return; } // h\u00e1l\u00f3zati hiba \u2192 k\u00e9s\u0151bb \u00fajra
-      if (!state.pageCounts[id]) {
+      if (eventIds.has(id) && !(state.codeMap || {})[id]) {
+        try { await analyzeCodes(id, b64); changed = true; } catch (e) { /* nem kritikus */ }
+      } else if (!state.pageCounts[id]) {
         try {
           const lib = await loadPdfJs();
           const doc = await lib.getDocument({ data: b64ToBytes(b64) }).promise;
@@ -1566,11 +1656,11 @@
         const list = seq[btn.dataset.action === 'ticketdir' ? btn.dataset.dir : 'all'] || [];
         let i = btn.dataset.action === 'ticketdir'
           ? list.findIndex(x => x.pax === btn.dataset.pax)
-          : list.findIndex(x => x.fileId === btn.dataset.file && String(x.page || '') === String(btn.dataset.page || ''));
+          : list.findIndex(x => x.fileId === btn.dataset.file && String(x.page || '') === String(btn.dataset.page || '') && String(x.code || '') === String(btn.dataset.code || ''));
         if (i < 0) i = 0;
-        if (!list.length) { openTicketFile(btn.dataset.file, btn.dataset.title, Number(btn.dataset.page) || 0); return; }
+        if (!list.length) { openTicketFile(btn.dataset.file, btn.dataset.title, Number(btn.dataset.page) || 0, Number(btn.dataset.code) || 0); return; }
         state.viewer = { list: list, i: i };
-        openTicketFile(list[i].fileId, list[i].title, list[i].page);
+        openTicketFile(list[i].fileId, list[i].title, list[i].page, list[i].code);
       }
 
     });
