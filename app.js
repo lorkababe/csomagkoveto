@@ -126,7 +126,7 @@
       rateLimited: '\u23f3 A Gemini ingyenes kerete most betelt \u2013 p\u00e1r perc m\u00falva mag\u00e1t\u00f3l \u00fajrapr\u00f3b\u00e1lja.',
       notReady: 'M\u00e9g nem vehet\u0151 \u00e1t', storeCode: 'Rendel\u00e9ssz\u00e1m \u2013 mondd be a pultn\u00e1l', openingHours: 'Nyitva: {h}',
       mascotStoreCat: 'Mia\u00fa! \u00c1tveheted a boltban.', mascotStoreSeal: 'Arf! \u00c1tveheted a boltban.',
-      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', openTicketLink: 'Jegy megnyit\u00e1sa', ticketLinkHint: 'A jegy a jegyiroda oldal\u00e1n van \u2013 ott mutasd fel a QR-k\u00f3dot.', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
+      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', pinWidget: '\ud83d\udcf2 Widget hozz\u00e1ad\u00e1sa a kezd\u0151k\u00e9perny\u0151h\u00f6z', pinWidgetOk: 'N\u00e9zd meg a felugr\u00f3 ablakot: koppints a \u201eHozz\u00e1ad\u00e1s\u201d gombra.', pinWidgetNo: 'Ez a telefon nem engedi az appb\u00f3l kirakni \u2013 a kezd\u0151k\u00e9perny\u0151 Widgetek list\u00e1j\u00e1ban keresd: Csomi.', openTicketLink: 'Jegy megnyit\u00e1sa', ticketLinkHint: 'A jegy a jegyiroda oldal\u00e1n van \u2013 ott mutasd fel a QR-k\u00f3dot.', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
       paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegy\u00e9t, a K\u00f6vetkez\u0151 \u203a-vel j\u00f6n a helyjegye, majd a k\u00f6vetkez\u0151 utas.'
     },
     en: {
@@ -188,7 +188,7 @@
       rateLimited: '\u23f3 Gemini free quota is used up for now \u2013 it will retry automatically in a few minutes.',
       notReady: 'Not ready for pickup yet', storeCode: 'Order number \u2013 tell it at the counter', openingHours: 'Open: {h}',
       mascotStoreCat: 'Meow! Ready for pickup in store.', mascotStoreSeal: 'Arf! Ready for pickup in store.',
-      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', openTicketLink: 'Open ticket', ticketLinkHint: 'The ticket lives on the seller\'s site \u2013 show the QR code from there.', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
+      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', pinWidget: '\ud83d\udcf2 Add widget to home screen', pinWidgetOk: 'Check the pop-up and tap \u201cAdd\u201d.', pinWidgetNo: 'This phone doesn\'t allow adding it from the app \u2013 find \u201cCsomi\u201d in the home screen widget list.', openTicketLink: 'Open ticket', ticketLinkHint: 'The ticket lives on the seller\'s site \u2013 show the QR code from there.', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
       paxNote: 'Outbound/Return opens the passenger\u2019s ticket; Next \u203a shows the seat reservation, then the next passenger.'
     }
   };
@@ -1599,6 +1599,16 @@
     $('#btnCancel').addEventListener('click', () => $('#settingsDialog').close());
     $('#btnTest').addEventListener('click', testConnection);
     $('#btnRunNow').addEventListener('click', runNow);
+    // Android-app: widget kirak\u00e1sa gombbal (ha a telefon widgetlist\u00e1ja nem mutatja)
+    const nat = native();
+    if (nat && typeof nat.pinWidget === 'function') {
+      $('#btnPinWidget').hidden = false;
+      $('#btnPinWidget').addEventListener('click', () => {
+        let ok = 0;
+        try { ok = nat.pinWidget(); } catch (e) { ok = 0; }
+        toast(ok ? t('pinWidgetOk') : t('pinWidgetNo'), 5000);
+      });
+    }
 
     $('#settingsForm').addEventListener('submit', (ev) => {
       const s = readForm();
