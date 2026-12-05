@@ -434,3 +434,4 @@ a.btn.btn-primary { color: var(--primary-ink); }
 .dir-btn { justify-content: space-between; }
 .dir-btn .tix-kind { font-size: .95rem; }
 .pax-note { margin: 0; }
+.code-value.long { font-size: 1.35rem; letter-spacing: .04em; word-break: break-all; }

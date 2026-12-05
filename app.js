@@ -69,7 +69,7 @@
       appTitle: 'Csomagjaim', refresh: 'Frissítés', settings: 'Beállítások', viewLabel: 'Nézet',
       viewParcels: 'Csomagok', viewTickets: 'Jegyek',
       searchPh: 'Keresés: webshop, termék, kód, cím, úti cél…',
-      chipPickup: 'Átvehető', chipTransit: 'Úton van', chipDone: 'Átvéve', chipAll: 'Összes',
+      chipPickup: 'Átvehető', chipTransit: 'Rendelve / úton', chipDone: 'Átvéve', chipAll: 'Összes',
       chipUpcoming: 'Közelgő', chipPast: 'Elmúlt',
       offline: 'Offline vagy – a legutóbb letöltött adatokat látod.',
       setupTitle: 'Kössük össze a backenddel', setupText: 'Add meg az Apps Script Web App URL-jét és az API tokent.',
@@ -89,7 +89,7 @@
       copied: 'Kimásolva: {v}', refreshed: 'Frissítve', markedReceived: 'Átvettnek jelölve ✅', reverted: 'Visszaállítva',
       saveFailed: 'Nem sikerült menteni: {e}', imported: 'Beállítások importálva ✅',
       noResults: 'Nincs találat erre: „{q}”.',
-      emptyPickup: 'Most nincs átvehető csomagod.', emptyTransit: 'Nincs úton lévő csomag.',
+      emptyPickup: 'Most nincs átvehető csomagod.', emptyTransit: 'Nincs folyamatban lévő rendelés.',
       emptyDone: 'Még nincs átvett csomag.', emptyAll: 'Még nincs rendelés. A levelek feldolgozása után itt jelennek meg.',
       emptyUpcoming: 'Nincs közelgő utazásod vagy eseményed.', emptyPast: 'Még nincs elmúlt jegy.',
       emptyTall: 'Még nincs jegyed. A jegyvásárlási levelek itt jelennek meg.',
@@ -119,6 +119,8 @@
       zoomHint: 'A jegy kódja nagyítva. Ha a kalauz a teljes jegyet kéri:', fullTicket: 'Teljes jegy', bigCode: 'Kód nagyban',
       dirAll: 'Mind', prev: '‹ Előző', next: 'Következő ›',
       rateLimited: '⏳ A Gemini ingyenes kerete most betelt – pár perc múlva magától újrapróbálja.',
+      notReady: 'Még nem vehető át', storeCode: 'Rendelésszám – mondd be a pultnál', openingHours: 'Nyitva: {h}',
+      mascotStoreCat: 'Miaú! Átveheted a boltban.', mascotStoreSeal: 'Arf! Átveheted a boltban.',
       paxSummary: '{p} utas · oda-vissza · {b} foglalás', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
       paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegyét, a Következő ›-vel jön a helyjegye, majd a következő utas.'
     },
@@ -126,7 +128,7 @@
       appTitle: 'My parcels', refresh: 'Refresh', settings: 'Settings', viewLabel: 'View',
       viewParcels: 'Parcels', viewTickets: 'Tickets',
       searchPh: 'Search: shop, item, code, address, destination…',
-      chipPickup: 'Ready', chipTransit: 'On the way', chipDone: 'Picked up', chipAll: 'All',
+      chipPickup: 'Ready', chipTransit: 'Ordered / on the way', chipDone: 'Picked up', chipAll: 'All',
       chipUpcoming: 'Upcoming', chipPast: 'Past',
       offline: 'You are offline – showing the last downloaded data.',
       setupTitle: 'Connect to your backend', setupText: 'Enter the Apps Script Web App URL and the API token.',
@@ -146,7 +148,7 @@
       copied: 'Copied: {v}', refreshed: 'Updated', markedReceived: 'Marked as picked up ✅', reverted: 'Undone',
       saveFailed: 'Could not save: {e}', imported: 'Settings imported ✅',
       noResults: 'No results for “{q}”.',
-      emptyPickup: 'No parcels ready for pickup.', emptyTransit: 'Nothing on the way.',
+      emptyPickup: 'No parcels ready for pickup.', emptyTransit: 'No orders in progress.',
       emptyDone: 'No picked-up parcels yet.', emptyAll: 'No orders yet. They appear here once your emails are processed.',
       emptyUpcoming: 'No upcoming trips or events.', emptyPast: 'No past tickets yet.',
       emptyTall: 'No tickets yet. Ticket purchase emails show up here.',
@@ -176,6 +178,8 @@
       zoomHint: 'The ticket code, enlarged. If the inspector wants the whole ticket:', fullTicket: 'Whole ticket', bigCode: 'Big code',
       dirAll: 'All', prev: '‹ Previous', next: 'Next ›',
       rateLimited: '⏳ Gemini free quota is used up for now – it will retry automatically in a few minutes.',
+      notReady: 'Not ready for pickup yet', storeCode: 'Order number – tell it at the counter', openingHours: 'Open: {h}',
+      mascotStoreCat: 'Meow! Ready for pickup in store.', mascotStoreSeal: 'Arf! Ready for pickup in store.',
       paxSummary: '{p} passengers · return trip · {b} bookings', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
       paxNote: 'Outbound/Return opens the passenger’s ticket; Next › shows the seat reservation, then the next passenger.'
     }
@@ -186,7 +190,7 @@
     en: {
       'Megrendelve': 'Ordered', 'Úton van': 'On the way', 'Átvehető': 'Ready for pickup', 'Átvéve': 'Picked up',
       'Jegy': 'Ticket', 'Ismeretlen': 'Unknown',
-      'Házhozszállítás': 'Home delivery', 'Csomagautomata': 'Parcel locker', 'Átvételi pont': 'Pickup point',
+      'Házhozszállítás': 'Home delivery', 'Csomagautomata': 'Parcel locker', 'Átvételi pont': 'Pickup point', 'Személyes átvétel': 'In-store pickup',
       'Utazás': 'Travel', 'Esemény': 'Event', 'Csomag': 'Parcel',
       'Vonat': 'Train', 'Repülő': 'Flight', 'Busz': 'Bus', 'Hajó': 'Ferry', 'Színház': 'Theatre', 'Koncert': 'Concert',
       'Mozi': 'Cinema', 'Sport': 'Sport', 'Fesztivál': 'Festival', 'Múzeum': 'Museum', 'Egyéb': 'Other',
@@ -381,7 +385,7 @@
     return 'transit';
   }
   const STATUS_CLASS = { 'Megrendelve': 'st-ordered', 'Úton van': 'st-transit', 'Átvehető': 'st-pickup', 'Átvéve': 'st-done' };
-  const TYPE_ICON = { 'Csomagautomata': '🗄️', 'Átvételi pont': '🏪', 'Házhozszállítás': '🏠' };
+  const TYPE_ICON = { 'Csomagautomata': '🗄️', 'Átvételi pont': '🏪', 'Házhozszállítás': '🏠', 'Személyes átvétel': '🏬' };
 
   function visibleOrders() {
     const thirtyDays = Date.now() - 30 * 86400000;
@@ -536,16 +540,26 @@
         <div class="qr-hint">${esc(t('tapToZoom'))}</div>`;
     }
 
-    const codeHtml = o.pickupCode && cat !== 'done' ? `
+    const isStore = o.deliveryType === 'Személyes átvétel';
+    const storeRef = isStore && !o.pickupCode && cat === 'pickup' && o.id && !/^GEN-/.test(o.id) ? o.id : '';
+    const codeHtml = storeRef ? `
+      <div class="code-row">
+        <div>
+          <div class="code-label">${esc(t('storeCode'))}</div>
+          <div class="code-value${storeRef.length > 7 ? ' long' : ''}">${esc(storeRef)}</div>
+        </div>
+        <button class="btn btn-copy" data-action="copy" data-value="${esc(storeRef)}" aria-label="${esc(t('copy'))}">📋 ${esc(t('copy'))}</button>
+      </div>` : o.pickupCode && cat !== 'done' ? `
       <div class="code-row">
         <div>
           <div class="code-label">${esc(t('pickupCode'))}</div>
-          <div class="code-value">${esc(o.pickupCode)}</div>
+          <div class="code-value${o.pickupCode.length > 9 ? ' long' : ''}">${esc(o.pickupCode)}</div>
         </div>
         <button class="btn btn-copy" data-action="copy" data-value="${esc(o.pickupCode)}" aria-label="${esc(t('copyCode'))}">📋 ${esc(t('copy'))}</button>
       </div>` : '';
 
-    const mascotLine = withMascot ? `<div class="mascot-line">${esc(t(state.prefs.mascot === 'cat' ? 'mascotPickupCat' : 'mascotPickupSeal'))}</div>` : '';
+    const mascotKey = state.prefs.mascot === 'cat' ? (isStore ? 'mascotStoreCat' : 'mascotPickupCat') : (isStore ? 'mascotStoreSeal' : 'mascotPickupSeal');
+    const mascotLine = withMascot ? `<div class="mascot-line">${esc(t(mascotKey))}</div>` : '';
     const pickupBox = (codeHtml || qrHtml || mascotLine) ? `<div class="pickup-box">${mascotLine}${codeHtml}${qrHtml}</div>` : '';
 
     const metaParts = [];
@@ -553,6 +567,7 @@
     if (o.eta && cat !== 'done') metaParts.push(`<span>🗓️ ${esc(prettyDate(o.eta))}</span>`);
     if (deadline && cat === 'pickup') metaParts.push(`<span class="${deadlineSoon ? 'deadline' : ''}">⏳ ${esc(t('pickupUntil', { d: deadline }))}</span>`);
     if (cat === 'done' && o.updatedAt) metaParts.push(`<span>✅ ${esc(relTime(o.updatedAt))}</span>`);
+    if (o.openingHours && cat !== 'done') metaParts.push(`<span>🕘 ${esc(t('openingHours', { h: o.openingHours }))}</span>`);
 
     let waitingHtml = '';
     if (o.status === 'Megrendelve' && !o.received) {
@@ -561,9 +576,11 @@
         const days = Math.floor((Date.now() - since.getTime()) / 86400000);
         const late = days >= 5;
         const txt = days <= 0 ? t('orderedToday') : t('waitingDays', { n: days });
-        waitingHtml = `<div class="waiting${late ? ' late' : ''}">${late ? '⚠️' : '⏳'} ${esc(t('notShipped'))} · ${esc(txt)}${late ? ' – ' + esc(t('askSeller')) : ''}</div>`;
+        const what = isStore ? t('notReady') : t('notShipped');
+        const txt2 = isStore ? (days <= 0 ? t('orderedToday') : t('dayAgo', { n: days })) : txt;
+        waitingHtml = `<div class="waiting${late ? ' late' : ''}">${late ? '⚠️' : '⏳'} ${esc(what)} · ${esc(txt2)}${late ? ' – ' + esc(t('askSeller')) : ''}</div>`;
       } else {
-        waitingHtml = `<div class="waiting">⏳ ${esc(t('notShipped'))}</div>`;
+        waitingHtml = `<div class="waiting">⏳ ${esc(isStore ? t('notReady') : t('notShipped'))}</div>`;
       }
     }
 
