@@ -50,6 +50,16 @@
     return l.indexOf('hu') === 0 ? 'hu' : 'en';
   }
 
+  /* ---------------- Csomi Android-app híd (ha az appban fut) ---------------- */
+  const native = () => (window.CsomiAndroid && typeof window.CsomiAndroid.setConfig === 'function') ? window.CsomiAndroid : null;
+  function syncNative() {
+    const n = native();
+    if (!n) return;
+    try {
+      if (state.settings.url && state.settings.token) n.setConfig(state.settings.url, state.settings.token, state.prefs.lang);
+    } catch (e) { /* régi app-verzió */ }
+  }
+
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
@@ -108,6 +118,7 @@
       showTicketHint: 'Ellenőrzéskor a teljes jegyet mutasd fel. Nagyításhoz húzd szét két ujjal.',
       zoomHint: 'A jegy kódja nagyítva. Ha a kalauz a teljes jegyet kéri:', fullTicket: 'Teljes jegy', bigCode: 'Kód nagyban',
       dirAll: 'Mind', prev: '‹ Előző', next: 'Következő ›',
+      rateLimited: '⏳ A Gemini ingyenes kerete most betelt – pár perc múlva magától újrapróbálja.',
       paxSummary: '{p} utas · oda-vissza · {b} foglalás', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
       paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegyét, a Következő ›-vel jön a helyjegye, majd a következő utas.'
     },
@@ -164,6 +175,7 @@
       showTicketHint: 'Show the whole ticket at inspection. Pinch to zoom.',
       zoomHint: 'The ticket code, enlarged. If the inspector wants the whole ticket:', fullTicket: 'Whole ticket', bigCode: 'Big code',
       dirAll: 'All', prev: '‹ Previous', next: 'Next ›',
+      rateLimited: '⏳ Gemini free quota is used up for now – it will retry automatically in a few minutes.',
       paxSummary: '{p} passengers · return trip · {b} bookings', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
       paxNote: 'Outbound/Return opens the passenger’s ticket; Next › shows the seat reservation, then the next passenger.'
     }
@@ -232,7 +244,11 @@
     const th = THEMES.find(x => x.id === p.theme) || THEMES[0];
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', p.theme === 'night' ? th.bg : th.primary);
-    document.title = p.lang === 'en' ? 'Parcel Tracker' : 'Csomagkövető';
+    document.title = 'Csomi';
+    const n = native();
+    if (n && typeof n.setThemeColor === 'function') {
+      try { n.setThemeColor(th.bg); } catch (e) { /* nem kritikus */ }
+    }
 
     $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-ph]').forEach(el => { el.setAttribute('placeholder', t(el.dataset.i18nPh)); });
@@ -255,6 +271,7 @@
     store.set(LS.prefs, state.prefs);
     applyPrefs();
     render();
+    if (key === 'lang') syncNative();
   }
 
   /* ---------------- Segédek ---------------- */
@@ -1211,6 +1228,8 @@
       }
       if (!silent) toast(t('refreshed'));
       setTimeout(prefetchTicketFiles, 1500);
+      const n = native();
+      if (n && typeof n.refreshWidget === 'function') { try { n.refreshWidget(); } catch (e) { /* nem kritikus */ } }
     } catch (e) {
       const offline = !navigator.onLine || e.name === 'AbortError' || e instanceof TypeError;
       if (offline) $('#offlineBanner').hidden = false;
@@ -1276,6 +1295,7 @@
     state.settings = s;
     store.set(LS.settings, s);
     setupTimer();
+    syncNative();
   }
 
   async function testConnection() {
@@ -1311,7 +1331,7 @@
       const st = data.stats || {};
       $('#testResult').textContent = t('runDone', {
         p: st.processed || 0, o: st.orders || 0, e: st.errors ? t('runErrors', { n: st.errors }) : ''
-      });
+      }) + (st.lastError ? '\n' + (/429|quota|RESOURCE_EXHAUSTED/i.test(st.lastError) ? t('rateLimited') : st.lastError) : '');
       refresh(true);
     } catch (e) {
       $('#testResult').textContent = '❌ ' + e.message;
@@ -1437,10 +1457,21 @@
   }
 
   /* ---------------- Indítás ---------------- */
+  /** Gyorsmenü / widget-koppintás: index.html?view=tickets vagy ?view=parcels&f=pickup */
+  function applyUrlParams() {
+    const q = new URLSearchParams(location.search);
+    const v = q.get('view'), f = q.get('f');
+    if (v === 'tickets' || v === 'parcels') state.view = v;
+    if (f && ['pickup', 'transit', 'done', 'all'].indexOf(f) >= 0) state.filter = f;
+    if (v || f) history.replaceState(null, '', location.pathname + location.hash);
+  }
+
   function init() {
+    applyUrlParams();
     applyPrefs();
     bind();
     importFromHash();
+    syncNative();
     const cached = store.get(LS.cache, null);
     if (cached && cached.orders) { state.orders = cached.orders; state.updated = cached.updated; }
     render();

@@ -240,7 +240,7 @@ dialog.sheet h2 { margin: 0 0 14px; }
 .toggle input { width: 20px; height: 20px; accent-color: var(--primary); }
 .dialog-actions { display: flex; gap: 8px; margin-top: 10px; }
 .dialog-actions .btn { flex: 1; }
-#testResult { min-height: 1.2em; margin-top: 4px; }
+#testResult { min-height: 1.2em; margin-top: 4px; white-space: pre-line; }
 
 dialog.qr-dialog { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; }
 .qr-full {

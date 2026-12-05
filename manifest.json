@@ -1,6 +1,6 @@
 {
-  "name": "Csomagkövető",
-  "short_name": "Csomagok",
+  "name": "Csomi – csomagok és jegyek",
+  "short_name": "Csomi",
   "description": "Rendeléseid és csomagjaid egy helyen – nyitókód, QR-kód, térkép.",
   "lang": "hu",
   "start_url": "./index.html",
@@ -10,8 +10,61 @@
   "background_color": "#f4f5fb",
   "theme_color": "#4f46e5",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Átvehető csomagok",
+      "short_name": "Átvehető",
+      "url": "./index.html?view=parcels&f=pickup",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Úton lévő csomagok",
+      "short_name": "Úton",
+      "url": "./index.html?view=parcels&f=transit",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Jegyek",
+      "short_name": "Jegyek",
+      "url": "./index.html?view=tickets",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
