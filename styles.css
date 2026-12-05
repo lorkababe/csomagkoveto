@@ -25,8 +25,9 @@
   color-scheme: light dark;
 }
 
+/* Alap téma: követi a rendszer sötét módját */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root[data-theme="default"] {
     --bg: #0f1120;
     --surface: #181b2e;
     --surface-2: #20243a;
@@ -120,7 +121,8 @@ main { padding: 14px 16px; max-width: 680px; margin: 0 auto; }
   background: var(--st-transit-bg); color: var(--st-transit);
 }
 .banner-error { background: #fde8e8; color: var(--danger); }
-@media (prefers-color-scheme: dark) { .banner-error { background: #3b1717; color: #fca5a5; } }
+@media (prefers-color-scheme: dark) { :root[data-theme="default"] .banner-error { background: #3b1717; color: #fca5a5; } }
+:root[data-theme="night"] .banner-error { background: #3b1717; color: #fca5a5; }
 
 .card {
   background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
@@ -262,3 +264,120 @@ dialog.qr-dialog { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Nézetváltó (Csomagok / Jegyek) ---------- */
+.view-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 4px;
+}
+.view-btn {
+  height: 38px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; cursor: pointer;
+  color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.view-btn .count {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: .72rem;
+  display: inline-grid; place-items: center; background: var(--border);
+}
+.view-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20,22,50,.12); }
+
+/* ---------- Jegykártya ---------- */
+.badge.st-ticket { color: var(--primary); background: var(--primary-soft); }
+.badge.st-past   { color: var(--muted); background: var(--surface-2); }
+.ticket-when {
+  margin-top: 12px; display: flex; align-items: center; gap: 12px;
+  background: var(--primary-soft); border-radius: 14px; padding: 12px;
+}
+.date-block {
+  flex: 0 0 auto; width: 56px; border-radius: 12px; background: var(--surface); text-align: center; padding: 6px 0;
+  box-shadow: 0 1px 3px rgba(20,22,50,.08);
+}
+.date-block .mon { font-size: .7rem; font-weight: 800; text-transform: uppercase; color: var(--primary); letter-spacing: .05em; }
+.date-block .day { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.when-text { display: grid; gap: 2px; min-width: 0; }
+.when-text .time { font-weight: 800; font-size: 1.05rem; }
+.when-text .rel { font-size: .82rem; color: var(--muted); }
+.route { margin-top: 10px; display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; font-size: .9rem; }
+.route .to { text-align: right; }
+.route .arrow { color: var(--muted); }
+.route b { display: block; font-size: .95rem; }
+.ref-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: .88rem; }
+.ref-row code { font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: .95rem; word-break: break-all; }
+.card.is-past { opacity: .7; }
+
+/* ---------- Feladásra vár ---------- */
+.waiting { margin-top: 10px; font-size: .86rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.waiting.late { color: var(--danger); font-weight: 600; }
+
+/* ==========================================================================
+   Színtémák (Beállítások → Megjelenés)
+   ========================================================================== */
+:root[data-theme="bw"] {
+  --bg: #ffffff; --surface: #ffffff; --surface-2: #f1f1f1; --text: #111111; --muted: #4d4d4d;
+  --border: #1a1a1a; --primary: #111111; --primary-ink: #ffffff; --primary-soft: #ececec;
+  --st-ordered: #444; --st-ordered-bg: #f1f1f1; --st-transit: #111; --st-transit-bg: #e8e8e8;
+  --st-pickup: #000; --st-pickup-bg: #f3f3f3; --st-done: #555; --st-done-bg: #eeeeee;
+  --shadow: none; color-scheme: light;
+}
+:root[data-theme="bw"] .card { border-width: 2px; }
+:root[data-theme="bw"] .badge { border: 1.5px solid currentColor; }
+:root[data-theme="pink"] {
+  --bg: #fff1f7; --surface: #ffffff; --surface-2: #fde8f1; --text: #3b0a24; --muted: #84395e;
+  --border: #f6cfe0; --primary: #c81e6a; --primary-ink: #ffffff; --primary-soft: #fde2ef; color-scheme: light;
+}
+:root[data-theme="purple"] {
+  --bg: #f5f3ff; --surface: #ffffff; --surface-2: #ede9fe; --text: #24124d; --muted: #5f4b8b;
+  --border: #ddd6fe; --primary: #6d28d9; --primary-ink: #ffffff; --primary-soft: #ede9fe; color-scheme: light;
+}
+:root[data-theme="blue"] {
+  --bg: #eff6ff; --surface: #ffffff; --surface-2: #e0ecff; --text: #0b1f44; --muted: #475a7c;
+  --border: #c7dbfb; --primary: #1d4ed8; --primary-ink: #ffffff; --primary-soft: #dbeafe; color-scheme: light;
+}
+:root[data-theme="karton"] {
+  --bg: #efe3cf; --surface: #fffaf0; --surface-2: #f6ecda; --text: #3b2a1a; --muted: #6a523c;
+  --border: #dcc7a6; --primary: #7c4a1e; --primary-ink: #ffffff; --primary-soft: #f6d98a;
+  --st-pickup-bg: #e3f3d9; --st-pickup: #2f6b1f; color-scheme: light;
+}
+:root[data-theme="karton"] .brand-icon { background: #f2c14e; }
+:root[data-theme="night"] {
+  --bg: #0e1022; --surface: #191c36; --surface-2: #22264a; --text: #f2f3ff; --muted: #a9adcf;
+  --border: #2f345c; --primary: #c6f432; --primary-ink: #111322; --primary-soft: #2a2f52;
+  --st-ordered: #a8b3c7; --st-ordered-bg: #252a3d; --st-transit: #fbbf5c; --st-transit-bg: #3a2d14;
+  --st-pickup: #4ade9b; --st-pickup-bg: #133528; --st-done: #a5a1ff; --st-done-bg: #29285a;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25); color-scheme: dark;
+}
+:root[data-theme="night"] .chip.active .count { background: rgba(0,0,0,.18); }
+
+/* ---------- Megjelenés-vezérlők ---------- */
+dialog.sheet { max-height: 92dvh; overflow-y: auto; }
+dialog.sheet h3 { margin: 18px 0 10px; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+.appearance { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 4px; }
+.appearance h3 { margin-top: 0; }
+.field-label { font-size: .88rem; font-weight: 600; margin: 10px 0 6px; }
+.seg {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+}
+.seg-3 { grid-template-columns: repeat(3, 1fr); }
+.seg button {
+  height: 40px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; color: var(--muted); cursor: pointer;
+}
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(20,22,50,.14); }
+.seg-inline { max-width: 260px; margin: 18px auto 0; }
+.swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.swatch {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 8px 2px;
+  display: grid; justify-items: center; gap: 5px; cursor: pointer; font-size: .72rem; font-weight: 600; color: var(--text);
+}
+.swatch .dot { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.swatch.on { outline: 2px solid var(--text); outline-offset: -1px; }
+
+/* ---------- Kabala ---------- */
+.card.has-mascot { margin-top: 26px; }
+.mascot-peek { position: absolute; right: 14px; top: -44px; width: 92px; height: 58px; pointer-events: none; }
+.mascot-line { font-weight: 700; color: var(--st-pickup); font-size: .9rem; }
+.brand-icon svg { width: 34px; height: 34px; }
+.empty-emoji svg { width: 150px; height: 96px; }
+
+/* Linkként használt gombok a téma színeit kövessék */
+a.btn { color: var(--text); }
+a.btn.btn-primary { color: var(--primary-ink); }

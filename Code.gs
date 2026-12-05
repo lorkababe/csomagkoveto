@@ -76,10 +76,21 @@ const HEADERS = [
   'ElozoStatusz',        // 17 kézi pipa visszavonásához
   'ForrasFiok',          // 18 melyik fiókból / címre jött
   'ThreadIDs',           // 19 Gmail szál-azonosítók (vesszővel)
-  'Letrehozva'           // 20
+  'Letrehozva',          // 20
+  // --- jegyek ---
+  'Kategoria',           // 21 Csomag | Utazás | Esemény
+  'JegyTipus',           // 22 Vonat, Repülő, Busz, Színház, Koncert…
+  'Kezdes',              // 23 indulás / kezdés (ÉÉÉÉ-HH-NN ÓÓ:PP)
+  'Vege',                // 24 érkezés / befejezés
+  'Honnan',              // 25 indulási hely (utazás)
+  'Hova',                // 26 célállomás / helyszín
+  'Ules'                 // 27 ülés, kocsi, szektor, kapu
 ];
 
 const STATUSES = ['Megrendelve', 'Úton van', 'Átvehető', 'Átvéve'];
+const CATEGORIES = ['Csomag', 'Utazás', 'Esemény'];
+const TICKET_TYPES = ['Vonat', 'Repülő', 'Busz', 'Hajó', 'Színház', 'Koncert', 'Mozi', 'Sport', 'Fesztivál', 'Múzeum', 'Egyéb'];
+const TICKET_STATUS = 'Jegy';
 const STATUS_RANK = { 'Megrendelve': 1, 'Úton van': 2, 'Átvehető': 3, 'Átvéve': 4 };
 const DELIVERY_TYPES = ['Házhozszállítás', 'Csomagautomata', 'Átvételi pont'];
 
@@ -531,6 +542,13 @@ function geminiSchema_() {
     type: 'OBJECT',
     properties: {
       is_order_related: { type: 'BOOLEAN' },
+      category: { type: 'STRING', enum: ['Csomag', 'Utazás', 'Esemény'] },
+      ticket_type: { type: 'STRING', enum: ['Vonat', 'Repülő', 'Busz', 'Hajó', 'Színház', 'Koncert', 'Mozi', 'Sport', 'Fesztivál', 'Múzeum', 'Egyéb', 'Nincs'] },
+      start_datetime: nStr,
+      end_datetime: nStr,
+      origin: nStr,
+      destination: nStr,
+      seat_info: nStr,
       order_id: nStr,
       tracking_number: nStr,
       webshop: nStr,
@@ -547,8 +565,9 @@ function geminiSchema_() {
       qr_image_index: { type: 'INTEGER', nullable: true },
       confidence: { type: 'NUMBER' }
     },
-    required: ['is_order_related', 'status', 'delivery_type', 'has_qr'],
-    propertyOrdering: ['is_order_related', 'order_id', 'tracking_number', 'webshop', 'carrier',
+    required: ['is_order_related', 'category', 'status', 'delivery_type', 'has_qr'],
+    propertyOrdering: ['is_order_related', 'category', 'ticket_type', 'start_datetime', 'end_datetime',
+      'origin', 'destination', 'seat_info', 'order_id', 'tracking_number', 'webshop', 'carrier',
       'item_summary', 'status', 'delivery_date', 'pickup_deadline', 'delivery_type', 'address',
       'pickup_code', 'has_qr', 'qr_data', 'qr_image_index', 'confidence']
   };
@@ -559,12 +578,30 @@ function buildPrompt_(subject, from, date, body, images) {
     ? images.map(function (im, i) { return '  [' + i + '] ' + im.name + (im.hint ? ' (QR-gyanús név)' : ''); }).join('\n')
     : '  (nincs kép)';
   return [
-    'Te egy magyar nyelvű e-mail-elemző vagy. Feladatod: egy webshop- vagy futárlevélből',
-    'kinyerni a rendelés/csomag adatait, KIZÁRÓLAG a megadott JSON-sémában.',
+    'Te egy magyar nyelvű e-mail-elemző vagy. Feladatod: egy webshop-, futár- vagy jegyvásárlási levélből',
+    'kinyerni az adatokat, KIZÁRÓLAG a megadott JSON-sémában.',
     '',
     'Szabályok:',
-    '- is_order_related=false, ha a levél NEM konkrét rendelésről/csomagról szól',
-    '  (hírlevél, reklám, kupon, kosárelhagyás, értékelés-kérés, számla nélküli marketing, jelszóváltás stb.).',
+    '- is_order_related=true, ha a levél konkrét rendelésről, csomagról VAGY megvásárolt jegyről szól.',
+    '  false: hírlevél, reklám, kupon, kosárelhagyás, értékelés-kérés, marketing, jelszóváltás stb.',
+    '- category:',
+    '  * Csomag: fizikai termék, amit kiszállítanak vagy átvesznek (webshop, Vinted, futárértesítő).',
+    '  * Utazás: vonat-, busz-, repülő-, hajójegy, beszállókártya, helyjegy (pl. MÁV, Volánbusz, FlixBus,',
+    '    Wizz Air, Ryanair, ÖBB). Szállásfoglalás is ide tartozik (ticket_type: Egyéb).',
+    '  * Esemény: színház, koncert, mozi, sport, fesztivál, múzeum, kiállítás jegye (pl. Jegymester,',
+    '    Eventim, Interticket, Cinema City).',
+    '  Ha a jegyet postán/futárral küldik ki fizikai formában, akkor is Utazás/Esemény a kategória.',
+    '- ticket_type: jegynél a fajtája; csomagnál "Nincs".',
+    '- start_datetime: jegynél az indulás/kezdés helyi idővel "ÉÉÉÉ-HH-NN ÓÓ:PP" formában (idő nélkül csak',
+    '  dátum). end_datetime: érkezés/befejezés, ha szerepel. Csomagnál mindkettő null.',
+    '- origin: utazásnál az indulási állomás/repülőtér. destination: utazásnál a célállomás, eseménynél',
+    '  a helyszín neve és címe (térképes kereséshez). Csomagnál mindkettő null.',
+    '- seat_info: kocsi/ülés/szektor/sor/kapu/terminál, röviden (pl. "21. kocsi, 45. ülés"). Ha nincs, null.',
+    '- Jegynél: order_id = foglalási szám / jegyazonosító; item_summary = rövid leírás',
+    '  (pl. "Budapest-Kelenföld → Wien Hbf, 2 fő" vagy "Hamlet – Vígszínház"); status = "Ismeretlen";',
+    '  delivery_type = "Ismeretlen"; webshop = az eladó (pl. MÁV, Wizz Air, Jegymester).',
+    '  A jegyen lévő QR-/vonalkód képét jelöld qr_image_index-szel, a PDF jegyet nem kell.',
+    '- Továbbított ("Fwd:") levélnél az eredeti, továbbított tartalmat elemezd.',
     '- order_id: a webshop rendelésszáma. tracking_number: a futár csomagszáma/követőszáma. Ha csak',
     '  az egyik van, a másik legyen null. Soha ne találj ki azonosítót.',
     '- webshop: a kereskedő neve (pl. eMAG, Alza, Vinted, Temu). carrier: a futár (Foxpost, Packeta,',
@@ -755,10 +792,13 @@ function normalizeAiResult_(ai, subject, threadId) {
   };
   const normId = function (v) { return clean(v, 80).replace(/^#/, '').replace(/\s+/g, ''); };
 
+  const category = CATEGORIES.indexOf(ai.category) >= 0 ? ai.category : 'Csomag';
+  const isTicket = category !== 'Csomag';
   let status = STATUSES.indexOf(ai.status) >= 0 ? ai.status : '';
   let dtype = DELIVERY_TYPES.indexOf(ai.delivery_type) >= 0 ? ai.delivery_type : '';
   const pickup = clean(ai.pickup_code, 60);
-  if (!status && pickup) status = 'Átvehető';
+  if (!status && pickup && !isTicket) status = 'Átvehető';
+  if (isTicket) { status = TICKET_STATUS; dtype = ''; }
 
   const webshop = clean(ai.webshop, 80) || clean(ai.carrier, 80) || 'Ismeretlen';
   const orderIdRaw = normId(ai.order_id);
@@ -789,7 +829,14 @@ function normalizeAiResult_(ai, subject, threadId) {
     pickupCode: pickup,
     hasQr: ai.has_qr === true,
     qrText: clean(ai.qr_data, 2000),
-    qrImage: ''
+    qrImage: '',
+    category: category,
+    ticketType: isTicket && TICKET_TYPES.indexOf(ai.ticket_type) >= 0 ? ai.ticket_type : (isTicket ? 'Egyéb' : ''),
+    start: isTicket ? clean(ai.start_datetime, 40) : '',
+    end: isTicket ? clean(ai.end_datetime, 40) : '',
+    origin: isTicket ? clean(ai.origin, 200) : '',
+    destination: isTicket ? clean(ai.destination, 300) : '',
+    seat: isTicket ? clean(ai.seat_info, 120) : ''
   };
 }
 
@@ -843,7 +890,7 @@ function updateOrInsertOrder(order) {
         RendelesID: order.orderId,
         Webshop: order.webshop,
         Termek: order.item,
-        Statusz: order.status || 'Megrendelve',
+        Statusz: order.status || (order.category && order.category !== 'Csomag' ? TICKET_STATUS : 'Megrendelve'),
         Erkezes: order.deliveryDate,
         Helyszin: order.deliveryType,
         Cim: order.address,
@@ -859,7 +906,14 @@ function updateOrInsertOrder(order) {
         ElozoStatusz: '',
         ForrasFiok: order.account,
         ThreadIDs: order.threadId,
-        Letrehozva: now
+        Letrehozva: now,
+        Kategoria: order.category || 'Csomag',
+        JegyTipus: order.ticketType,
+        Kezdes: order.start,
+        Vege: order.end,
+        Honnan: order.origin,
+        Hova: order.destination,
+        Ules: order.seat
       };
       const rowNum = sh.getLastRow() + 1;
       writeOrderRow_(sh, map, rowNum, row);
@@ -867,6 +921,10 @@ function updateOrInsertOrder(order) {
       sh.getRange(rowNum, map.RendelesID + 1).setNumberFormat('@').setValue(order.orderId);
       if (order.tracking) sh.getRange(rowNum, map.Csomagszam + 1).setNumberFormat('@').setValue(order.tracking);
       if (order.pickupCode) sh.getRange(rowNum, map.Nyitokod + 1).setNumberFormat('@').setValue(order.pickupCode);
+      // a dátumokat a Sheets ne alakítsa át saját dátumformátumra
+      ['Kezdes', 'Vege', 'Erkezes', 'AtvetelHatarido'].forEach(function (h) {
+        if (row[h]) sh.getRange(rowNum, map[h] + 1).setNumberFormat('@').setValue(row[h]);
+      });
       return { action: 'új', orderId: order.orderId };
     }
 
@@ -889,6 +947,21 @@ function updateOrInsertOrder(order) {
     if (order.qrImage) r.QR_Adat = order.qrImage;
     else if (order.qrText && !/^(data:|drive:)/.test(String(r.QR_Adat || ''))) r.QR_Adat = order.qrText;
 
+    // Jegyadatok: az újabb levél (pl. módosított indulás) felülírja
+    if (order.category && order.category !== 'Csomag') {
+      r.Kategoria = order.category;
+      r.Statusz = TICKET_STATUS;
+      set('JegyTipus', order.ticketType);
+      set('Kezdes', order.start);
+      set('Vege', order.end);
+      set('Honnan', order.origin);
+      set('Hova', order.destination);
+      set('Ules', order.seat);
+      if (order.item) r.Termek = order.item;
+    } else if (!r.Kategoria) {
+      r.Kategoria = 'Csomag';
+    }
+
     const manual = r.KeziModositas === true || String(r.KeziModositas).toUpperCase() === 'TRUE';
     const curRank = STATUS_RANK[r.Statusz] || 0;
     const newRank = STATUS_RANK[order.status] || 0;
@@ -896,7 +969,7 @@ function updateOrInsertOrder(order) {
       r.Statusz = order.status;
     }
     if (r.Statusz === 'Átvéve') r.Atveve_Pipalva = true;
-    else if (!manual) r.Atveve_Pipalva = false;
+    else if (!manual && r.Statusz !== TICKET_STATUS) r.Atveve_Pipalva = false;
 
     const threads = String(r.ThreadIDs || '').split(',').filter(String);
     if (order.threadId && threads.indexOf(order.threadId) < 0) threads.push(order.threadId);
@@ -979,7 +1052,7 @@ function toApiOrder_(r) {
     id: fmt(r.RendelesID),
     webshop: fmt(r.Webshop),
     item: fmt(r.Termek),
-    status: received ? 'Átvéve' : fmt(r.Statusz),
+    status: (received && r.Statusz !== TICKET_STATUS) ? 'Átvéve' : fmt(r.Statusz),
     eta: fmt(r.Erkezes),
     deliveryType: fmt(r.Helyszin),
     address: fmt(r.Cim),
@@ -995,7 +1068,14 @@ function toApiOrder_(r) {
     tracking: fmt(r.Csomagszam),
     carrier: fmt(r.Futar),
     pickupDeadline: fmt(r.AtvetelHatarido),
-    account: fmt(r.ForrasFiok)
+    account: fmt(r.ForrasFiok),
+    category: fmt(r.Kategoria) || (r.Statusz === TICKET_STATUS ? 'Utazás' : 'Csomag'),
+    ticketType: fmt(r.JegyTipus),
+    start: fmt(r.Kezdes),
+    end: fmt(r.Vege),
+    origin: fmt(r.Honnan),
+    destination: fmt(r.Hova),
+    seat: fmt(r.Ules)
   };
 }
 
@@ -1073,6 +1153,19 @@ function testGeminiWithSample() {
     'Rendelésszám: 456789012'
   ].join('\n');
   const res = callGemini_('Csomagod átvehető a Foxpost automatában', 'Foxpost <info@foxpost.hu>', new Date(), body, []);
+  Logger.log(JSON.stringify(res, null, 2));
+  Logger.log('Normalizálva: ' + JSON.stringify(normalizeAiResult_(res, 'teszt', 'TESZT-THREAD'), null, 2));
+}
+
+/** Gemini próba egy kitalált vonatjegy-levéllel. */
+function testGeminiTicket() {
+  const body = [
+    'Köszönjük vásárlását! Jegyazonosító: 2406940939',
+    'Budapest-Kelenföld → Wien Hbf, Railjet 48',
+    'Indulás: 2026. december 27. 06:40, érkezés: 09:22',
+    '2 felnőtt, 21. kocsi, 45-46. ülés'
+  ].join('\n');
+  const res = callGemini_('Sikeres megrendelés – START Europa jegy', 'MÁV <noreply@mav.hu>', new Date(), body, []);
   Logger.log(JSON.stringify(res, null, 2));
   Logger.log('Normalizálva: ' + JSON.stringify(normalizeAiResult_(res, 'teszt', 'TESZT-THREAD'), null, 2));
 }
