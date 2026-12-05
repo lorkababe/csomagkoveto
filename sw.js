@@ -3,7 +3,7 @@
  * - QR-k\u00f6nyvt\u00e1r (CDN): cache-first
  * - Apps Script API: NEM ker\u00fcl cache-be (az app maga t\u00e1rolja az utols\u00f3 v\u00e1laszt)
  */
-const VERSION = 'ck-v2.0.2';
+const VERSION = 'ck-v2.1.0';
 const SHELL = [
   './',
   './index.html',

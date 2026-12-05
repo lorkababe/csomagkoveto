@@ -601,3 +601,6 @@ h1, h2, h3, .when-text .time, .pax-name, .tix-kind { font-family: var(--font-hea
 @keyframes pet-jump { 0% { transform: translateY(0); } 30% { transform: translateY(-16px) rotate(-6deg); } 60% { transform: translateY(0) rotate(0); } 78% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
 
 .empty-emoji .pet { width: 160px; height: 107px; }
+
+/* „Ez nem rendelés – elrejtés” gomb a Részletek alatt */
+.btn-hide { margin-top: 10px; width: 100%; font-size: 13px; color: var(--muted); background: var(--surface-2); border: 1px dashed var(--border); }
