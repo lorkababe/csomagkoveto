@@ -3,7 +3,7 @@
  * - QR-könyvtár (CDN): cache-first
  * - Apps Script API: NEM kerül cache-be (az app maga tárolja az utolsó választ)
  */
-const VERSION = 'ck-v1.3.0';
+const VERSION = 'ck-v1.4.0';
 const SHELL = [
   './',
   './index.html',

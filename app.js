@@ -39,6 +39,8 @@
     query: '',
     loading: false,
     pending: new Set(),
+    paxDir: {},          // kártyánként választott irány (Oda / Vissza / all)
+    viewer: null,        // { list: [{fileId,title}], i }
     timer: null,
     wakeLock: null
   };
@@ -103,7 +105,11 @@
       runDone: '✅ Kész: {p} új levél, ebből {o} rendelés/jegy{e}.', runErrors: ', {n} hiba', invalidForm: '❌ Adj meg érvényes https URL-t és tokent.',
       passengers: 'Utasok és jegyek', ticketsSummary: '{t} jegy · {p} utas · {b} foglalás', bookingRefs: 'Foglalási számok',
       ticketN: '{n}. jegy', openPdf: 'Megnyitás PDF-ként', pdfFail: 'Az előnézet nem tölthető be. Nyisd meg PDF-ként:',
-      showTicketHint: 'Ellenőrzéskor a teljes jegyet mutasd fel. Nagyításhoz húzd szét két ujjal.'
+      showTicketHint: 'Ellenőrzéskor a teljes jegyet mutasd fel. Nagyításhoz húzd szét két ujjal.',
+      zoomHint: 'A jegy kódja nagyítva. Ha a kalauz a teljes jegyet kéri:', fullTicket: 'Teljes jegy', bigCode: 'Kód nagyban',
+      dirAll: 'Mind', prev: '‹ Előző', next: 'Következő ›',
+      paxSummary: '{p} utas · oda-vissza · {b} foglalás', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
+      paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegyét, a Következő ›-vel jön a helyjegye, majd a következő utas.'
     },
     en: {
       appTitle: 'My parcels', refresh: 'Refresh', settings: 'Settings', viewLabel: 'View',
@@ -155,7 +161,11 @@
       runDone: '✅ Done: {p} new emails, {o} orders/tickets{e}.', runErrors: ', {n} errors', invalidForm: '❌ Enter a valid https URL and token.',
       passengers: 'Passengers & tickets', ticketsSummary: '{t} tickets · {p} passengers · {b} bookings', bookingRefs: 'Booking refs',
       ticketN: 'Ticket {n}', openPdf: 'Open as PDF', pdfFail: 'Preview could not be loaded. Open it as a PDF:',
-      showTicketHint: 'Show the whole ticket at inspection. Pinch to zoom.'
+      showTicketHint: 'Show the whole ticket at inspection. Pinch to zoom.',
+      zoomHint: 'The ticket code, enlarged. If the inspector wants the whole ticket:', fullTicket: 'Whole ticket', bigCode: 'Big code',
+      dirAll: 'All', prev: '‹ Previous', next: 'Next ›',
+      paxSummary: '{p} passengers · return trip · {b} bookings', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
+      paxNote: 'Outbound/Return opens the passenger’s ticket; Next › shows the seat reservation, then the next passenger.'
     }
   };
 
@@ -167,7 +177,9 @@
       'Házhozszállítás': 'Home delivery', 'Csomagautomata': 'Parcel locker', 'Átvételi pont': 'Pickup point',
       'Utazás': 'Travel', 'Esemény': 'Event', 'Csomag': 'Parcel',
       'Vonat': 'Train', 'Repülő': 'Flight', 'Busz': 'Bus', 'Hajó': 'Ferry', 'Színház': 'Theatre', 'Koncert': 'Concert',
-      'Mozi': 'Cinema', 'Sport': 'Sport', 'Fesztivál': 'Festival', 'Múzeum': 'Museum', 'Egyéb': 'Other'
+      'Mozi': 'Cinema', 'Sport': 'Sport', 'Fesztivál': 'Festival', 'Múzeum': 'Museum', 'Egyéb': 'Other',
+      'Menetjegy': 'Train ticket', 'Helyjegy': 'Seat reservation', 'Beszállókártya': 'Boarding pass', 'Belépőjegy': 'Admission',
+      'Oda': 'Outbound', 'Vissza': 'Return', 'Oda-vissza': 'Return trip'
     }
   };
 
@@ -632,23 +644,40 @@
     const byKey = {};
     list.forEach(o => {
       const norm = v => String(v || '').toLowerCase().replace(/[^0-9a-záéíóöőúüű]/g, '');
-      const key = o.start && /\d{2}:\d{2}/.test(o.start)
-        ? (o.category || '') + '|' + o.start.slice(0, 16)
-        : (o.start ? (o.category || '') + '|' + o.start.slice(0, 10) + '|' + norm(o.destination) : 'id|' + o.id);
+      // Ugyanazon a napon, ugyanannál az eladónál vett jegyek = egy utazás/esemény
+      // (a csoportos vásárlások külön foglalási számmal is összekerülnek)
+      const firstWord = norm(String(o.webshop || '').split(/\s+/)[0]);
+      const key = !/^\d{4}-\d{2}-\d{2}/.test(o.start || '') ? 'id|' + o.id
+        : o.category === 'Utazás' ? 'Utazás|' + o.start.slice(0, 10)
+        : (o.category || '') + '|' + o.start.slice(0, 10) + '|' + firstWord;
       if (!byKey[key]) { byKey[key] = { key: key, orders: [] }; groups.push(byKey[key]); }
       byKey[key].orders.push(o);
     });
+    const realTime = v => /\d{2}:\d{2}/.test(v || '') && !/00:00/.test(v);
     groups.forEach(g => {
       g.primary = g.orders.slice().sort((a, b) =>
+        (realTime(b.start) ? 1 : 0) - (realTime(a.start) ? 1 : 0) ||
         (b.end ? 1 : 0) - (a.end ? 1 : 0) || String(b.item || '').length - String(a.item || '').length)[0];
-      g.start = g.primary.start; g.end = g.primary.end; g.category = g.primary.category;
+      // legkorábbi valódi indulás, legkésőbbi érkezés az összes foglalásból
+      const starts = g.orders.map(x => x.start).filter(realTime).sort();
+      // a jegy érvényességének vége (23:59) nem érkezési idő
+      const ends = g.orders.map(x => x.end).filter(v => realTime(v) && !/23:59/.test(v)).sort();
+      g.start = starts[0] || g.primary.start;
+      g.end = ends[ends.length - 1] || '';
+      g.category = g.primary.category;
     });
     return groups;
   }
 
   function ticketCardHtml(group) {
-    const o = group.primary;
+    const o = Object.assign({}, group.primary, { start: group.start, end: group.end });
     const orders = group.orders;
+    // összevont foglalásnál a cím a teljes létszámot mutassa
+    const paxCount = new Set([].concat(...orders.map(x => (x.ticketFiles || []).map(f => (f.passenger || '').trim())))).size;
+    if (orders.length > 1 && paxCount > 0) {
+      const fo = state.prefs.lang === 'en' ? ' people' : ' fő';
+      o.item = /\d+\s*fő/.test(o.item || '') ? o.item.replace(/\d+\s*fő/, paxCount + fo) : (o.item || '') + ', ' + paxCount + fo;
+    }
     const tc = ticketCat(o);
     const icon = TICKET_ICON[o.ticketType] || '🎫';
     const d = parseDate(o.start);
@@ -697,27 +726,55 @@
     orders.forEach(x => (x.ticketFiles || []).forEach(f => files.push(f)));
     let paxHtml = '';
     if (files.length) {
+      const KIND_RANK = { 'Menetjegy': 0, 'Beszállókártya': 1, 'Belépőjegy': 2, 'Helyjegy': 3 };
+      const byKind = (a, b) => (KIND_RANK[a.kind] ?? 4) - (KIND_RANK[b.kind] ?? 4);
       const byPax = {};
-      const order = [];
       files.forEach(f => {
         const k = (f.passenger || '?').trim();
-        if (!byPax[k]) { byPax[k] = []; order.push(k); }
-        byPax[k].push(f);
+        (byPax[k] = byPax[k] || []).push(f);
       });
+      const names = Object.keys(byPax).sort((a, b) => a.localeCompare(b, 'hu'));
+      const hasDirs = files.some(f => f.dir === 'Oda') && files.some(f => f.dir === 'Vissza');
+      const seatOf = f => { const m = String(f.desc || '').match(/(\d+)\.?\s*kocsi\D+(\d+)/i); return m ? m[1] + '/' + m[2] : ''; };
+
+      const rows = names.map(name => {
+        const list = byPax[name].slice().sort(byKind);
+        if (hasDirs) {
+          const btn = (dir) => {
+            const mine = list.filter(f => f.dir === dir || f.dir === 'Oda-vissza');
+            if (!mine.length) return '';
+            const seats = mine.filter(f => f.kind === 'Helyjegy').map(seatOf).filter(Boolean);
+            return `<button class="tix-btn dir-btn" data-action="ticketdir" data-group="${esc(group.key)}" data-dir="${dir}" data-pax="${esc(name)}">
+                <span class="tix-label"><span class="tix-kind">${esc(L(dir))}</span>
+                <span class="tix-sub">${esc(mine.length + ' ' + (mine.length > 1 ? t('docs') : t('doc')) + (seats.length ? ' · ' + t('seatShort') + ' ' + seats.join(', ') : ''))}</span></span>
+                <span aria-hidden="true">›</span></button>`;
+          };
+          return `<div class="pax pax-row"><div class="pax-name">👤 ${esc(name)}</div><div class="pax-tix two">${btn('Oda')}${btn('Vissza')}</div></div>`;
+        }
+        return `<div class="pax"><div class="pax-name">👤 ${esc(name)}</div><div class="pax-tix">
+          ${list.map((f, i) => `<button class="tix-btn" data-action="ticketfile" data-group="${esc(group.key)}" data-file="${esc(f.fileId)}" data-title="${esc(name + ' – ' + (f.desc || t('ticketN', { n: i + 1 })))}">
+            <span aria-hidden="true">🎫</span><span class="tix-label"><span class="tix-kind">${esc(f.kind ? L(f.kind) : (f.desc || t('ticketN', { n: i + 1 })))}</span>${f.kind && f.desc ? `<span class="tix-sub">${esc(f.desc)}</span>` : ''}</span></button>`).join('')}
+        </div></div>`;
+      }).join('');
+
+      // lapozható sorrend a nézegetőhöz: irányonként, utasonként, menetjegy → helyjegy
+      state.tripFiles = state.tripFiles || {};
+      const seq = {};
+      ['Oda', 'Vissza', 'all'].forEach(dir => {
+        seq[dir] = [];
+        names.forEach(name => byPax[name].slice().sort(byKind)
+          .filter(f => dir === 'all' || f.dir === dir || f.dir === 'Oda-vissza' || !hasDirs)
+          .forEach(f => seq[dir].push({ fileId: f.fileId, pax: name,
+            title: name + ' – ' + [f.dir ? L(f.dir) : '', f.kind ? L(f.kind) : '', f.desc].filter(Boolean).join(' · ') })));
+      });
+      state.tripFiles[group.key] = seq;
+
       paxHtml = `
-      <div class="pax-box">
+      <div class="pax-box" data-group="${esc(group.key)}">
         <div class="pax-head"><strong>${esc(t('passengers'))}</strong>
-          <span class="muted small">${esc(t('ticketsSummary', { t: files.length, p: order.length, b: Math.max(refs.length, 1) }))}</span></div>
-        ${order.map(name => `
-          <div class="pax">
-            <div class="pax-name">👤 ${esc(name)}</div>
-            <div class="pax-tix">
-              ${byPax[name].map((f, i) => `
-                <button class="tix-btn" data-action="ticketfile" data-file="${esc(f.fileId)}" data-title="${esc(name + (f.desc ? ' – ' + f.desc : ''))}">
-                  <span aria-hidden="true">🎫</span><span class="tix-label">${esc(f.desc || t('ticketN', { n: i + 1 }))}</span>
-                </button>`).join('')}
-            </div>
-          </div>`).join('')}
+          <span class="muted small">${esc(t('paxSummary', { p: names.length, b: Math.max(refs.length, 1) }))}</span></div>
+        ${rows}
+        ${hasDirs ? `<p class="muted small pax-note">${esc(t('paxNote'))}</p>` : ''}
       </div>`;
     }
 
@@ -803,6 +860,78 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  /**
+   * Megkeresi a jegyen a 2D kódot (QR / Aztec / DataMatrix): sűrű, kb. négyzetes,
+   * sok világos-sötét váltást tartalmazó terület. Visszaadja a dobozt a canvas pixeleiben, vagy null-t.
+   */
+  function findCodeBox(canvas) {
+    const W = 600;
+    const H = Math.max(1, Math.round(canvas.height * W / canvas.width));
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.drawImage(canvas, 0, 0, W, H);
+    const px = g.getImageData(0, 0, W, H).data;
+    const dark = new Uint8Array(W * H);
+    for (let i = 0, j = 0; i < px.length; i += 4, j++) dark[j] = (px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11) < 110 ? 1 : 0;
+
+    const cell = 10, gw = Math.floor(W / cell), gh = Math.floor(H / cell);
+    const codey = new Uint8Array(gw * gh);
+    for (let gy = 0; gy < gh; gy++) {
+      for (let gx = 0; gx < gw; gx++) {
+        let d = 0, tr = 0;
+        for (let y = gy * cell; y < (gy + 1) * cell; y++) {
+          let prev = dark[y * W + gx * cell];
+          for (let x = gx * cell; x < (gx + 1) * cell; x++) {
+            const v = dark[y * W + x];
+            d += v; if (v !== prev) tr++; prev = v;
+          }
+        }
+        const ratio = d / (cell * cell);
+        if (ratio > 0.15 && ratio < 0.9 && tr >= 6) codey[gy * gw + gx] = 1;
+      }
+    }
+    // 1 cellás tágítás, hogy a kód belső üres/teli részei ne vágják szét
+    const grown = new Uint8Array(gw * gh);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      if (!codey[y * gw + x]) continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const yy = y + dy, xx = x + dx;
+        if (yy >= 0 && yy < gh && xx >= 0 && xx < gw) grown[yy * gw + xx] = 1;
+      }
+    }
+    const seen = new Uint8Array(gw * gh);
+    let best = null;
+    for (let i = 0; i < gw * gh; i++) {
+      if (!grown[i] || seen[i]) continue;
+      const stack = [i]; seen[i] = 1;
+      let x0 = gw, y0 = gh, x1 = -1, y1 = -1, n = 0;
+      while (stack.length) {
+        const k = stack.pop();
+        const x = k % gw, y = (k - x) / gw;
+        if (codey[k]) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        [k - 1, k + 1, k - gw, k + gw].forEach(m => {
+          if (m < 0 || m >= gw * gh || seen[m] || !grown[m]) return;
+          if ((m === k - 1 && x === 0) || (m === k + 1 && x === gw - 1)) return;
+          seen[m] = 1; stack.push(m);
+        });
+      }
+      if (x1 < 0) continue;
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      const aspect = bw / bh, fill = n / (bw * bh);
+      if (bw >= 5 && bh >= 5 && aspect > 0.5 && aspect < 2 && fill > 0.3 && (!best || n > best.n)) best = { x0, y0, bw, bh, n };
+    }
+    if (!best) return null;
+    const k = canvas.width / W;
+    const pad = Math.max(best.bw, best.bh) * cell * 0.12; // csendes zóna a kód körül
+    const x = Math.max(0, (best.x0 * cell - pad) * k);
+    const y = Math.max(0, (best.y0 * cell - pad) * k);
+    const w = Math.min(canvas.width - x, (best.bw * cell + 2 * pad) * k);
+    const h = Math.min(canvas.height - y, (best.bh * cell + 2 * pad) * k);
+    return { x, y, w, h };
+  }
+
   async function openTicketFile(fileId, title) {
     const wrap = $('#qrDialog .qr-full');
     const box = $('#qrFullBox');
@@ -810,6 +939,7 @@
     $('#qrTitle').textContent = title || '';
     $('#qrCodeText').textContent = '';
     box.innerHTML = `<p class="muted">${esc(t('loading'))}</p>`;
+    renderViewerNav();
     if (!$('#qrDialog').open) $('#qrDialog').showModal();
     try { if ('wakeLock' in navigator && !state.wakeLock) state.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* nem kritikus */ }
 
@@ -824,23 +954,69 @@
       pages.className = 'pdf-pages';
       const cssWidth = Math.min(window.innerWidth - 32, 820);
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      let found = null;
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i);
         const base = page.getViewport({ scale: 1 });
-        const vp = page.getViewport({ scale: (cssWidth * dpr) / base.width });
+        const sc = (cssWidth * dpr) / base.width;
+        const vp = page.getViewport({ scale: sc });
         const canvas = document.createElement('canvas');
         canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
         canvas.setAttribute('role', 'img');
         canvas.setAttribute('aria-label', (title || 'Jegy') + ' – ' + i + '/' + doc.numPages);
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
         pages.appendChild(canvas);
+        if (!found) {
+          const b = findCodeBox(canvas);
+          if (b) found = { page, sc, b };
+        }
       }
-      box.innerHTML = `<p class="muted small pdf-hint">${esc(t('showTicketHint'))}</p>`;
+
+      // A kód nagyítva, élesen újrarajzolva (a jegyből semmi nem vész el: a teljes jegy egy gombnyira van)
+      let zoom = null;
+      if (found) {
+        const target = Math.min(window.innerWidth - 24, window.innerHeight * 0.62, 640) * dpr;
+        const xv = found.b.x / found.sc, yv = found.b.y / found.sc;
+        const wv = found.b.w / found.sc, hv = found.b.h / found.sc;
+        const s2 = target / Math.max(wv, hv);
+        const zc = document.createElement('canvas');
+        zc.width = Math.round(wv * s2); zc.height = Math.round(hv * s2);
+        zc.className = 'code-zoom';
+        zc.setAttribute('role', 'img');
+        zc.setAttribute('aria-label', (title || 'Jegy') + ' – kód');
+        const zctx = zc.getContext('2d');
+        zctx.fillStyle = '#fff'; zctx.fillRect(0, 0, zc.width, zc.height);
+        const vp2 = found.page.getViewport({ scale: s2, offsetX: -xv * s2, offsetY: -yv * s2 });
+        await found.page.render({ canvasContext: zctx, viewport: vp2 }).promise;
+        zoom = zc;
+      }
+
+      box.innerHTML = '';
+      const hint = document.createElement('p');
+      hint.className = 'muted small pdf-hint';
+      const toggle = document.createElement('button');
+      toggle.className = 'btn btn-primary';
+      const pdfBtn = document.createElement('button');
+      pdfBtn.className = 'btn'; pdfBtn.textContent = t('openPdf');
+      pdfBtn.addEventListener('click', () => openPdfBlob(b64));
+
+      const showZoom = (on) => {
+        if (zoom) zoom.hidden = !on;
+        pages.hidden = on;
+        hint.textContent = on ? t('zoomHint') : t('showTicketHint');
+        toggle.textContent = on ? t('fullTicket') : t('bigCode');
+        toggle.hidden = !zoom;
+      };
+      let zoomOn = !!zoom;
+      toggle.addEventListener('click', () => { zoomOn = !zoomOn; showZoom(zoomOn); });
+      if (zoom) box.appendChild(zoom);
+      box.appendChild(hint);
+      box.appendChild(toggle);
       box.appendChild(pages);
-      const btn = document.createElement('button');
-      btn.className = 'btn'; btn.textContent = t('openPdf');
-      btn.addEventListener('click', () => openPdfBlob(b64));
-      box.appendChild(btn);
+      box.appendChild(pdfBtn);
+      showZoom(zoomOn);
     } catch (e) {
       box.innerHTML = `<p>${esc(t('pdfFail'))}</p>`;
       const btn = document.createElement('button');
@@ -848,6 +1024,31 @@
       btn.addEventListener('click', () => openPdfBlob(b64));
       box.appendChild(btn);
     }
+  }
+
+  /** Előző / Következő a nézegetőben – ellenőrzéskor végig lehet lapozni mindenki jegyét. */
+  function renderViewerNav() {
+    let nav = $('#viewerNav');
+    if (!nav) {
+      nav = document.createElement('div');
+      nav.id = 'viewerNav';
+      nav.className = 'viewer-nav';
+      $('#qrTitle').after(nav);
+    }
+    const v = state.viewer;
+    if (!v || v.list.length < 2) { nav.hidden = true; return; }
+    nav.hidden = false;
+    nav.innerHTML = `
+      <button type="button" class="btn" data-nav="-1" ${v.i === 0 ? 'disabled' : ''}>${esc(t('prev'))}</button>
+      <span class="viewer-pos">${v.i + 1} / ${v.list.length}</span>
+      <button type="button" class="btn btn-primary" data-nav="1" ${v.i === v.list.length - 1 ? 'disabled' : ''}>${esc(t('next'))}</button>`;
+    nav.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const n = v.i + Number(b.dataset.nav);
+      if (n < 0 || n >= v.list.length) return;
+      v.i = n;
+      openTicketFile(v.list[n].fileId, v.list[n].title);
+    }));
   }
 
   /** A közelgő (30 napon belüli) utak jegyeit előre letölti, hogy offline is meglegyenek. */
@@ -908,6 +1109,8 @@
     if (!o) return;
     const box = $('#qrFullBox');
     $('#qrDialog .qr-full').classList.remove('pdf-mode');
+    state.viewer = null;
+    if ($('#viewerNav')) $('#viewerNav').hidden = true;
     $('#qrTitle').textContent = (o.webshop || '') + (o.item ? ' – ' + o.item : '');
     $('#qrCodeText').textContent = isTicket(o) ? '' : (o.pickupCode || '');
     box.innerHTML = '';
@@ -1182,7 +1385,19 @@
       if (!btn) return;
       if (btn.dataset.action === 'copy') { e.preventDefault(); copyText(btn.dataset.value); }
       if (btn.dataset.action === 'qr') { e.preventDefault(); openQr(btn.dataset.id); }
-      if (btn.dataset.action === 'ticketfile') { e.preventDefault(); openTicketFile(btn.dataset.file, btn.dataset.title); }
+      if (btn.dataset.action === 'ticketdir' || btn.dataset.action === 'ticketfile') {
+        e.preventDefault();
+        const seq = (state.tripFiles || {})[btn.dataset.group] || {};
+        const list = seq[btn.dataset.action === 'ticketdir' ? btn.dataset.dir : 'all'] || [];
+        let i = btn.dataset.action === 'ticketdir'
+          ? list.findIndex(x => x.pax === btn.dataset.pax)
+          : list.findIndex(x => x.fileId === btn.dataset.file);
+        if (i < 0) i = 0;
+        if (!list.length) { openTicketFile(btn.dataset.file, btn.dataset.title); return; }
+        state.viewer = { list: list, i: i };
+        openTicketFile(list[i].fileId, list[i].title);
+      }
+
     });
     $('#list').addEventListener('change', (e) => {
       const cb = e.target.closest('[data-action="receive"]');
@@ -1191,7 +1406,7 @@
 
     $('#btnQrClose').addEventListener('click', closeQr);
     $('#qrDialog').addEventListener('click', (e) => {
-      if (e.target.closest('.qr-full-box') || e.target.closest('.pdf-mode')) { if (e.target.id === 'btnQrClose') closeQr(); return; }
+      if (e.target.closest('.qr-full-box') || e.target.closest('.pdf-mode') || e.target.closest('.viewer-nav')) { if (e.target.id === 'btnQrClose') closeQr(); return; }
       if (e.target.id !== 'btnQrClose') closeQr();
     });
     $('#qrDialog').addEventListener('close', () => { $('#qrDialog .qr-full').classList.remove('pdf-mode'); if (state.wakeLock) { state.wakeLock.release().catch(() => {}); state.wakeLock = null; } });

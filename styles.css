@@ -410,3 +410,27 @@ a.btn.btn-primary { color: var(--primary-ink); }
 .pdf-pages canvas { width: 100%; height: auto; display: block; box-shadow: 0 1px 6px rgba(0,0,0,.15); background: #fff; }
 .pdf-hint { margin: 0; text-align: center; color: #555; }
 .qr-full .btn:not(.btn-primary) { color: #111; background: #f1f2f8; border-color: #e3e5ef; }
+
+/* Nagyított jegykód */
+.code-zoom {
+  width: min(calc(100vw - 24px), 62dvh, 640px); height: auto; display: block; background: #fff;
+  image-rendering: pixelated; border-radius: 8px; box-shadow: 0 1px 8px rgba(0,0,0,.12);
+}
+
+/* Irány-szűrő, jegygombok két sorban, lapozás */
+.dir-seg { margin-top: -2px; }
+.pax-tix { grid-template-columns: 1fr; }
+@media (min-width: 420px) { .pax-tix { grid-template-columns: 1fr 1fr; } }
+.tix-label { display: grid; gap: 1px; }
+.tix-kind { font-weight: 700; }
+.tix-sub { font-weight: 500; font-size: .78rem; color: var(--muted); }
+.viewer-nav { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 520px; }
+.viewer-nav .btn { flex: 1; }
+.viewer-nav .btn[disabled] { opacity: .35; }
+.viewer-pos { font-weight: 700; color: #333; min-width: 54px; text-align: center; }
+.qr-full .viewer-nav .btn-primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+.pax-row { display: grid; gap: 6px; }
+.pax-tix.two { grid-template-columns: 1fr 1fr; }
+.dir-btn { justify-content: space-between; }
+.dir-btn .tix-kind { font-size: .95rem; }
+.pax-note { margin: 0; }

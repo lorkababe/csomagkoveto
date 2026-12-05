@@ -47,7 +47,7 @@ const DEFAULTS = {
   SHEET_NAME: 'Rendelesek',
   LOG_SHEET_NAME: 'Feldolgozott',
   FILES_SHEET_NAME: 'JegyFajlok',
-  MAX_PDFS: '8',                // ennyi PDF-mellékletet küld egy levélből a Gemininek
+  MAX_PDFS: '30',               // ennyi PDF-mellékletet küld egy levélből a Gemininek (csoportos jegyvásárlás!)
   QR_FOLDER_NAME: 'Csomagkoveto_QR',
   QR_INLINE_MAX_CHARS: '45000', // e fölött a QR-kép Drive-ba kerül (cella limit: 50 000)
 
@@ -214,7 +214,9 @@ function getOrdersSheet_() {
   return sh;
 }
 
-const FILE_HEADERS = ['RendelesID', 'Utas', 'Leiras', 'FileId', 'FajlNev', 'MessageID', 'Letrehozva'];
+const FILE_HEADERS = ['RendelesID', 'Utas', 'Leiras', 'FileId', 'FajlNev', 'MessageID', 'Letrehozva', 'Fajta', 'Irany'];
+const TICKET_KINDS = ['Menetjegy', 'Helyjegy', 'Beszállókártya', 'Belépőjegy', 'Egyéb'];
+const TICKET_DIRS = ['Oda', 'Vissza', 'Oda-vissza'];
 
 function getFilesSheet_() {
   const ss = getSpreadsheet_();
@@ -238,7 +240,9 @@ function readTicketFiles_() {
       passenger: String(v[map.Utas] || ''),
       desc: String(v[map.Leiras] || ''),
       fileId: String(v[map.FileId]),
-      name: String(v[map.FajlNev] || '')
+      name: String(v[map.FajlNev] || ''),
+      kind: map.Fajta !== undefined ? String(v[map.Fajta] || '') : '',
+      dir: map.Irany !== undefined ? String(v[map.Irany] || '') : ''
     });
   });
   return out;
@@ -463,7 +467,8 @@ function processMessage_(msg, thread) {
       const i = Number(tf && tf.pdf_index);
       if (!(i >= 0 && i < pdfs.length) || used[i]) return;
       used[i] = true;
-      saveTicketFile_(res.orderId, pdfs[i], cleanStr_(tf.passenger, 80), cleanStr_(tf.description, 160), msg.getId());
+      saveTicketFile_(res.orderId, pdfs[i], cleanStr_(tf.passenger, 80), cleanStr_(tf.description, 160), msg.getId(),
+        cleanStr_(tf.kind, 30), cleanStr_(tf.direction, 20));
     });
     // Ha a Gemini nem sorolta be, de a fájlnév jegyre utal, akkor is mentjük
     pdfs.forEach(function (p, i) {
@@ -585,7 +590,9 @@ function passengerFromFilename_(name) {
 }
 
 /** Jegy-PDF mentése a privát Drive-mappába + sor a JegyFajlok lapon (duplikáció nélkül). */
-function saveTicketFile_(orderId, pdf, passenger, desc, messageId) {
+function saveTicketFile_(orderId, pdf, passenger, desc, messageId, kind, dir) {
+  kind = TICKET_KINDS.indexOf(kind) >= 0 ? kind : '';
+  dir = TICKET_DIRS.indexOf(dir) >= 0 ? dir : '';
   const sh = getFilesSheet_();
   const map = headerMap_(sh);
   const last = sh.getLastRow();
@@ -596,6 +603,8 @@ function saveTicketFile_(orderId, pdf, passenger, desc, messageId) {
         // már mentve – csak a leírást/nevet frissítjük, ha most jobb jött
         if (passenger) sh.getRange(i + 2, map.Utas + 1).setValue(passenger);
         if (desc) sh.getRange(i + 2, map.Leiras + 1).setValue(desc);
+        if (kind) sh.getRange(i + 2, map.Fajta + 1).setValue(kind);
+        if (dir) sh.getRange(i + 2, map.Irany + 1).setValue(dir);
         if (String(rows[i][map.RendelesID]) !== String(orderId)) sh.getRange(i + 2, map.RendelesID + 1).setNumberFormat('@').setValue(orderId);
         return;
       }
@@ -610,6 +619,8 @@ function saveTicketFile_(orderId, pdf, passenger, desc, messageId) {
   row[map.FajlNev] = pdf.name;
   row[map.MessageID] = messageId;
   row[map.Letrehozva] = new Date();
+  row[map.Fajta] = kind;
+  row[map.Irany] = dir;
   const r = sh.getLastRow() + 1;
   sh.getRange(r, map.RendelesID + 1).setNumberFormat('@');
   sh.getRange(r, 1, 1, row.length).setValues([row]);
@@ -675,6 +686,8 @@ function geminiSchema_() {
           properties: {
             pdf_index: { type: 'INTEGER' },
             passenger: { type: 'STRING' },
+            kind: { type: 'STRING', enum: ['Menetjegy', 'Helyjegy', 'Beszállókártya', 'Belépőjegy', 'Egyéb'] },
+            direction: { type: 'STRING', enum: ['Oda', 'Vissza', 'Oda-vissza', 'Nincs'] },
             description: { type: 'STRING' }
           },
           required: ['pdf_index']
@@ -712,8 +725,10 @@ function buildPrompt_(subject, from, date, body, images, pdfs) {
     '    Eventim, Interticket, Cinema City).',
     '  Ha a jegyet postán/futárral küldik ki fizikai formában, akkor is Utazás/Esemény a kategória.',
     '- ticket_type: jegynél a fajtája; csomagnál "Nincs".',
-    '- start_datetime: jegynél az indulás/kezdés helyi idővel "ÉÉÉÉ-HH-NN ÓÓ:PP" formában (idő nélkül csak',
-    '  dátum). end_datetime: érkezés/befejezés, ha szerepel. Csomagnál mindkettő null.',
+    '- start_datetime: jegynél az ELSŐ járat tényleges indulása / az esemény kezdése helyi idővel',
+    '  "ÉÉÉÉ-HH-NN ÓÓ:PP" formában. NE a jegy érvényességének kezdetét (pl. "00:00") add meg, hanem a',
+    '  menetrend szerinti indulást (pl. "06:50 Budapest-Kelenföld" → 06:50). Ha nincs időpont, csak dátum.',
+    '  end_datetime: oda-vissza útnál a VISSZAÚT érkezése, egyébként az érkezés/befejezés. Csomagnál null.',
     '- origin: utazásnál az indulási állomás/repülőtér. destination: utazásnál a célállomás, eseménynél',
     '  a helyszín neve és címe (térképes kereséshez). Csomagnál mindkettő null.',
     '- seat_info: kocsi/ülés/szektor/sor/kapu/terminál, röviden (pl. "21. kocsi, 45. ülés"). Ha nincs, null.',
@@ -750,9 +765,13 @@ function buildPrompt_(subject, from, date, body, images, pdfs) {
     '- qr_image_index: a csatolt képek közül annak indexe, amelyik az ÁTVÉTELHEZ szükséges QR-kód',
     '  (nem logó, nem termékkép, nem bannerkép). Ha egyik sem, null.',
     '- ticket_files: jegynél MINDEN olyan csatolt PDF, ami utazásra/belépésre jogosító jegy (menetjegy,',
-    '  helyjegy, beszállókártya, belépőjegy). pdf_index = a PDF sorszáma az alábbi listában; passenger =',
-    '  az utas teljes neve ékezetekkel, ahogy a jegyen áll; description = rövid magyar leírás, pl.',
-    '  "Menetjegy · oda-vissza · 1. oszt." vagy "Helyjegy · Budapest-Kelenföld → Wien Hbf · 26. kocsi 54. hely".',
+    '  helyjegy, beszállókártya, belépőjegy) – csoportos vásárlásnál akár 20+ is lehet, mindet sorold fel.',
+    '  pdf_index = a PDF sorszáma az alábbi listában; passenger = az utas teljes neve ékezetekkel, ahogy a',
+    '  jegyen/levélben áll (a fájlnév ékezet nélküli, azt javítsd); kind = Menetjegy / Helyjegy /',
+    '  Beszállókártya / Belépőjegy / Egyéb; direction = Oda (a kiutazás járata), Vissza (a hazaút járata),',
+    '  Oda-vissza (mindkettőre érvényes) vagy Nincs. Ha két egyforma "egy útra" menetjegy van egy utasnak',
+    '  oda-vissza útnál, az egyik Oda, a másik Vissza (a PDF-ek sorrendje szerint az első az Oda).',
+    '  description = rövid magyar leírás, pl. "Budapest-Kelenföld → Wien Hbf · 26. kocsi 53. hely".',
     '  Számla, igazolás, feltételek NEM jegy. Csomagnál üres lista.',
     '- confidence: 0–1 közötti szám, mennyire vagy biztos az adatokban.',
     '',
@@ -827,7 +846,7 @@ function callGemini_(subject, from, date, body, images, pdfs) {
 
 function geminiRequest_(model, apiKey, parts, useSchema) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-  const generationConfig = { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4096 };
+  const generationConfig = { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8192 };
   if (useSchema) generationConfig.responseSchema = geminiSchema_();
   const payload = { contents: [{ role: 'user', parts: parts }], generationConfig: generationConfig };
 
