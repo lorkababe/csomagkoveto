@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hu" data-theme="default">
+<html lang="hu" data-theme="default" data-style="classic">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19,6 +19,7 @@
     try {
       var p = JSON.parse(localStorage.getItem('ck_prefs_v1') || '{}');
       if (p.theme) document.documentElement.setAttribute('data-theme', p.theme);
+      document.documentElement.setAttribute('data-style', p.style || 'classic');
       if (p.lang) document.documentElement.setAttribute('lang', p.lang);
     } catch (e) {}
   </script>
@@ -104,14 +105,12 @@
           <button type="button" data-lang="hu">Magyar</button>
           <button type="button" data-lang="en">English</button>
         </div>
+        <div class="field-label" data-i18n="style">Stílus</div>
+        <div class="style-grid" id="styleGrid" role="group" data-i18n-aria="style" aria-label="Stílus"></div>
         <div class="field-label" data-i18n="theme">Szín</div>
         <div class="swatches" id="themeGrid" role="group" data-i18n-aria="theme" aria-label="Szín"></div>
-        <div class="field-label" data-i18n="mascot">Kabala</div>
-        <div class="seg seg-3" role="group" data-i18n-aria="mascot" aria-label="Kabala">
-          <button type="button" data-mascot="none" data-i18n="mascotNone">Nincs</button>
-          <button type="button" data-mascot="cat" data-i18n="mascotCat">Cicás</button>
-          <button type="button" data-mascot="seal" data-i18n="mascotSeal">Fókás</button>
-        </div>
+        <div class="field-label" data-i18n="pet">Kiskedvenc</div>
+        <div class="pet-grid" id="petGrid" role="group" data-i18n-aria="pet" aria-label="Kiskedvenc"></div>
       </section>
 
       <h3 data-i18n="connection">Kapcsolat</h3>
@@ -163,6 +162,7 @@
 
   <!-- QR-kód generátor (MIT licenc) – a service worker offline is gyorsítótárazza -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+  <script src="pets.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

@@ -30,7 +30,7 @@
 
   const state = {
     settings: Object.assign({ url: '', token: '', interval: 5, hideOld: true }, store.get(LS.settings, {})),
-    prefs: Object.assign({ lang: guessLang(), theme: 'default', mascot: 'none' }, store.get(LS.prefs, {})),
+    prefs: Object.assign({ lang: guessLang(), theme: 'default', style: 'classic', mascot: 'none' }, store.get(LS.prefs, {})),
     orders: [],
     updated: null,
     filter: store.get(LS.filter, null),
@@ -82,6 +82,8 @@
       testBtn: 'Kapcsolat tesztelése', runNowBtn: 'Levelek feldolgozása most', cancel: 'Mégse', save: 'Mentés',
       localNote: 'Az adatok csak ezen az eszközön tárolódnak.', close: 'Bezárás',
       themes: { default: 'Alap', bw: 'Fekete-fehér', pink: 'Rózsaszín', purple: 'Lila', blue: 'Kék', karton: 'Kartondoboz', night: 'Éjféli neon' },
+      styles: { classic: 'Klasszikus', minimal: 'Letisztult', elegant: 'Elegáns', playful: 'Bohókás', trendy: 'Trendi', young: 'Fiatalos' },
+      pets: { none: 'Nincs', cat: 'Cica', dog: 'Kutya', seal: 'Fóka', pigeon: 'Galamb' }, style: 'Stílus', pet: 'Kiskedvenc',
 
       noSync: 'Még nincs szinkron', updatedAgo: 'Frissítve {t}',
       justNow: 'épp most', minAgo: '{n} perce', hourAgo: '{n} órája', dayAgo: '{n} napja',
@@ -141,6 +143,8 @@
       testBtn: 'Test connection', runNowBtn: 'Process emails now', cancel: 'Cancel', save: 'Save',
       localNote: 'Your data is stored only on this device.', close: 'Close',
       themes: { default: 'Classic', bw: 'Black & white', pink: 'Pink', purple: 'Purple', blue: 'Blue', karton: 'Cardboard', night: 'Midnight neon' },
+      styles: { classic: 'Classic', minimal: 'Minimal', elegant: 'Elegant', playful: 'Playful', trendy: 'Trendy', young: 'Bold & young' },
+      pets: { none: 'None', cat: 'Cat', dog: 'Dog', seal: 'Seal', pigeon: 'Pigeon' }, style: 'Style', pet: 'Pet',
 
       noSync: 'Not synced yet', updatedAgo: 'Updated {t}',
       justNow: 'just now', minAgo: '{n} min ago', hourAgo: '{n} h ago', dayAgo: '{n} days ago',
@@ -235,15 +239,55 @@
     { id: 'night',   primary: '#c6f432', bg: '#0e1022' }
   ];
 
-  const MASCOT_SVG = {
-    cat: '<svg viewBox="0 0 112 70" role="img" aria-label="cica"><path d="M30 36 L36 10 L50 28 Z" fill="#f4a259"/><path d="M82 36 L76 10 L62 28 Z" fill="#f4a259"/><path d="M35 32 L38 18 L46 28 Z" fill="#fbcfe8"/><path d="M77 32 L74 18 L66 28 Z" fill="#fbcfe8"/><ellipse cx="56" cy="46" rx="30" ry="24" fill="#f4a259"/><path d="M44 30 q4 -4 8 0 M60 30 q4 -4 8 0" stroke="#d9822b" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="45" cy="44" rx="4" ry="5" fill="#2b2118"/><ellipse cx="67" cy="44" rx="4" ry="5" fill="#2b2118"/><circle cx="46.5" cy="42" r="1.4" fill="#fff"/><circle cx="68.5" cy="42" r="1.4" fill="#fff"/><path d="M53 51 h6 l-3 3 z" fill="#e8577a"/><path d="M56 54 q-3 4 -7 2 M56 54 q3 4 7 2" stroke="#2b2118" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M30 50 h-14 M31 55 l-13 4 M82 50 h14 M81 55 l13 4" stroke="#2b2118" stroke-width="1.3" stroke-linecap="round"/><ellipse cx="38" cy="68" rx="9" ry="6" fill="#f4a259"/><ellipse cx="74" cy="68" rx="9" ry="6" fill="#f4a259"/></svg>',
-    seal: '<svg viewBox="0 0 120 70" role="img" aria-label="fóka"><rect x="52" y="0" width="20" height="16" rx="3" fill="#c98b4f"/><rect x="60" y="0" width="4" height="16" fill="#f2c14e"/><ellipse cx="62" cy="50" rx="40" ry="22" fill="#94a7bb"/><circle cx="62" cy="36" r="18" fill="#a9bacb"/><ellipse cx="62" cy="21" rx="6" ry="4" fill="#5b6b7c"/><circle cx="54" cy="33" r="3.6" fill="#1f2630"/><circle cx="70" cy="33" r="3.6" fill="#1f2630"/><circle cx="55.2" cy="31.6" r="1.2" fill="#fff"/><circle cx="71.2" cy="31.6" r="1.2" fill="#fff"/><ellipse cx="62" cy="42" rx="7" ry="5" fill="#d5dfe8"/><ellipse cx="62" cy="40" rx="2.6" ry="1.8" fill="#1f2630"/><path d="M52 43 h-10 M52 46 l-9 3 M72 43 h10 M72 46 l9 3" stroke="#1f2630" stroke-width="1.2" stroke-linecap="round"/><circle cx="49" cy="40" r="2.6" fill="#f9a8c4" opacity=".7"/><circle cx="75" cy="40" r="2.6" fill="#f9a8c4" opacity=".7"/><path d="M24 62 q-12 4 -16 -4 q8 -2 18 -2 z" fill="#7f93a8"/><path d="M100 62 q12 4 16 -4 q-8 -2 -18 -2 z" fill="#7f93a8"/></svg>'
+  /* ---- Stílusok: betűtípusok (Google Fonts) ---- */
+  const STYLES = ['classic', 'minimal', 'elegant', 'playful', 'trendy', 'young'];
+  const STYLE_FONTS = {
+    minimal: 'family=Inter:wght@400;500;600;700',
+    elegant: 'family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@400;500;600;700',
+    playful: 'family=Fredoka:wght@400;500;600;700',
+    trendy: 'family=Space+Grotesk:wght@400;500;600;700',
+    young: 'family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800'
   };
-  const mascotSvg = () => MASCOT_SVG[state.prefs.mascot] || '';
+  const STYLE_SAMPLE_FONT = { classic: 'system-ui', minimal: 'Inter', elegant: 'Fraunces', playful: 'Fredoka', trendy: 'Space Grotesk', young: 'Bricolage Grotesque' };
+  function loadStyleFont(style) {
+    const q = STYLE_FONTS[style];
+    if (!q || document.getElementById('ck-font-' + style)) return;
+    const l = document.createElement('link');
+    l.id = 'ck-font-' + style; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?' + q + '&display=swap';
+    document.head.appendChild(l);
+  }
+
+  /* ---- Kiskedvencek (pets.js) ---- */
+  const PETS = ['cat', 'dog', 'seal', 'pigeon'];
+  const PET_TEXT = {
+    hu: {
+      cat: { pickup: 'Miaú! Átvehető a csomagod.', store: 'Miaú! Átveheted a boltban.', empty: 'A cica szundít, nincs itt csomag.' },
+      dog: { pickup: 'Vau! Átvehető a csomagod.', store: 'Vau! Átveheted a boltban.', empty: 'A kutyus a labdáját keresi, nincs itt csomag.' },
+      seal: { pickup: 'Arf! Átvehető a csomagod.', store: 'Arf! Átveheted a boltban.', empty: 'A fóka napozik, nincs itt csomag.' },
+      pigeon: { pickup: 'Burukk! Átvehető a csomagod.', store: 'Burukk! Átveheted a boltban.', empty: 'A galamb morzsát csipeget, nincs itt csomag.' }
+    },
+    en: {
+      cat: { pickup: 'Meow! Your parcel is ready.', store: 'Meow! Ready for pickup in store.', empty: 'The cat is napping – no parcels here.' },
+      dog: { pickup: 'Woof! Your parcel is ready.', store: 'Woof! Ready for pickup in store.', empty: 'The pup is looking for its ball – no parcels here.' },
+      seal: { pickup: 'Arf! Your parcel is ready.', store: 'Arf! Ready for pickup in store.', empty: 'The seal is sunbathing – no parcels here.' },
+      pigeon: { pickup: 'Coo! Your parcel is ready.', store: 'Coo! Ready for pickup in store.', empty: 'The pigeon is pecking crumbs – no parcels here.' }
+    }
+  };
+  const petText = (kind) => {
+    const m = state.prefs.mascot;
+    const lang = PET_TEXT[state.prefs.lang] ? state.prefs.lang : 'hu';
+    return (PET_TEXT[lang][m] || {})[kind] || '';
+  };
+  const petSvg = (name) => ((window.CSOMI_PETS || {})[name]) || '';
+  const mascotSvg = () => petSvg(state.prefs.mascot);
 
   function applyPrefs() {
     const p = state.prefs;
     document.documentElement.setAttribute('data-theme', p.theme);
+    if (STYLES.indexOf(p.style) < 0) p.style = 'classic';
+    document.documentElement.setAttribute('data-style', p.style);
+    loadStyleFont(p.style);
     document.documentElement.setAttribute('lang', p.lang);
     const th = THEMES.find(x => x.id === p.theme) || THEMES[0];
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -259,7 +303,16 @@
     $$('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
 
     $$('[data-lang]').forEach(b => { b.classList.toggle('on', b.dataset.lang === p.lang); b.setAttribute('aria-pressed', b.dataset.lang === p.lang); });
-    $$('[data-mascot]').forEach(b => { b.classList.toggle('on', b.dataset.mascot === p.mascot); b.setAttribute('aria-pressed', b.dataset.mascot === p.mascot); });
+    const styleNames = t('styles');
+    $('#styleGrid').innerHTML = STYLES.map(st => `
+      <button type="button" class="style-card${st === p.style ? ' on' : ''}" data-style-id="${st}" aria-pressed="${st === p.style}">
+        <span class="aa" style="font-family:'${STYLE_SAMPLE_FONT[st]}', system-ui">Aa</span><span class="nm">${esc(styleNames[st])}</span>
+      </button>`).join('');
+    const petNames = t('pets');
+    $('#petGrid').innerHTML = ['none'].concat(PETS).map(pt => `
+      <button type="button" class="pet-card${pt === p.mascot ? ' on' : ''}" data-mascot="${pt}" aria-pressed="${pt === p.mascot}">
+        <span class="pet-mini">${pt === 'none' ? '–' : petSvg(pt)}</span>${esc(petNames[pt])}
+      </button>`).join('');
 
     const names = t('themes');
     $('#themeGrid').innerHTML = THEMES.map(x => `
@@ -507,9 +560,7 @@
     $('#emptyState').hidden = !empty;
     if (empty) {
       let txt = state.query ? t('noResults', { q: state.query }) : t(emptyKey);
-      if (!state.query && state.prefs.mascot !== 'none') {
-        txt += ' ' + t(state.prefs.mascot === 'cat' ? 'mascotEmptyCat' : 'mascotEmptySeal');
-      }
+      if (!state.query && state.prefs.mascot !== 'none') txt += ' ' + petText('empty');
       $('#emptyText').textContent = txt;
       $('#emptyArt').innerHTML = state.prefs.mascot !== 'none' ? mascotSvg() : '🎉';
     }
@@ -558,8 +609,7 @@
         <button class="btn btn-copy" data-action="copy" data-value="${esc(o.pickupCode)}" aria-label="${esc(t('copyCode'))}">📋 ${esc(t('copy'))}</button>
       </div>` : '';
 
-    const mascotKey = state.prefs.mascot === 'cat' ? (isStore ? 'mascotStoreCat' : 'mascotPickupCat') : (isStore ? 'mascotStoreSeal' : 'mascotPickupSeal');
-    const mascotLine = withMascot ? `<div class="mascot-line">${esc(t(mascotKey))}</div>` : '';
+    const mascotLine = withMascot ? `<div class="mascot-line">${esc(petText(isStore ? 'store' : 'pickup'))}</div>` : '';
     const pickupBox = (codeHtml || qrHtml || mascotLine) ? `<div class="pickup-box">${mascotLine}${codeHtml}${qrHtml}</div>` : '';
 
     const metaParts = [];
@@ -1272,6 +1322,10 @@
       if (data.order) Object.assign(o, data.order);
       if (navigator.vibrate) navigator.vibrate(value ? [20, 40, 20] : 20);
       toast(value ? t('markedReceived') : t('reverted'));
+      if (value && state.prefs.mascot !== 'none') {
+        const pet = document.querySelector('#brandIcon .pet');
+        if (pet) { pet.classList.remove('jump'); void pet.getBoundingClientRect(); pet.classList.add('jump'); }
+      }
       store.set(LS.cache, { orders: state.orders, updated: state.updated });
     } catch (e) {
       Object.assign(o, prev);
@@ -1289,6 +1343,7 @@
     $('#inpInterval').value = String(state.settings.interval || 0);
     $('#inpHideOld').checked = !!state.settings.hideOld;
     $('#testResult').textContent = '';
+    Object.keys(STYLE_FONTS).forEach(loadStyleFont);   // az „Aa” minták a saját betűjükkel látszódjanak
     applyPrefs();
     $('#settingsDialog').showModal();
   }
@@ -1406,7 +1461,9 @@
       const mb = e.target.closest('[data-mascot]');
       if (mb) { setPref('mascot', mb.dataset.mascot); return; }
       const tb = e.target.closest('[data-theme-id]');
-      if (tb) { setPref('theme', tb.dataset.themeId); }
+      if (tb) { setPref('theme', tb.dataset.themeId); return; }
+      const sb = e.target.closest('[data-style-id]');
+      if (sb) { setPref('style', sb.dataset.styleId); }
     });
 
     let searchT;

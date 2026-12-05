@@ -2,6 +2,7 @@
    Csomagkövető PWA – mobilra hangolt, világos/sötét téma
    ========================================================================== */
 :root {
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --bg: #f4f5fb;
   --surface: #ffffff;
   --surface-2: #f1f2f8;
@@ -48,7 +49,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-body, system-ui), sans-serif;
   background: var(--bg);
   color: var(--text);
   font-size: 16px;
@@ -372,8 +373,8 @@ dialog.sheet h3 { margin: 18px 0 10px; font-size: .78rem; text-transform: upperc
 .swatch.on { outline: 2px solid var(--text); outline-offset: -1px; }
 
 /* ---------- Kabala ---------- */
-.card.has-mascot { margin-top: 26px; }
-.mascot-peek { position: absolute; right: 14px; top: -44px; width: 92px; height: 58px; pointer-events: none; }
+.card.has-mascot { margin-top: 34px; }
+.mascot-peek { position: absolute; left: 50%; top: -50px; width: 92px; height: 58px; margin-left: -46px; pointer-events: none; z-index: 2; }
 .mascot-line { font-weight: 700; color: var(--st-pickup); font-size: .9rem; }
 .brand-icon svg { width: 34px; height: 34px; }
 .empty-emoji svg { width: 150px; height: 96px; }
@@ -435,3 +436,168 @@ a.btn.btn-primary { color: var(--primary-ink); }
 .dir-btn .tix-kind { font-size: .95rem; }
 .pax-note { margin: 0; }
 .code-value.long { font-size: 1.35rem; letter-spacing: .04em; word-break: break-all; }
+
+/* ==========================================================================
+   STÍLUSOK (Beállítások → Megjelenés → Stílus) – a színtémáktól függetlenek
+   ========================================================================== */
+h1, h2, h3, .when-text .time, .pax-name, .tix-kind { font-family: var(--font-head, inherit); }
+.card, .chip, .btn, .badge, .tix-btn, .view-btn { transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease; }
+
+/* ---- Letisztult ---- */
+:root[data-style="minimal"] { --font-body: "Inter", system-ui, sans-serif; --font-head: "Inter", system-ui, sans-serif; --radius: 10px; --shadow: none; }
+:root[data-style="minimal"] .topbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+:root[data-style="minimal"] .brand h1 { font-weight: 700; letter-spacing: -.03em; }
+:root[data-style="minimal"] .brand-icon { background: transparent; border: 1px solid var(--border); }
+:root[data-style="minimal"] .card { border: 1px solid var(--border); box-shadow: none; padding: 16px; }
+:root[data-style="minimal"] .chip { border-radius: 8px; font-weight: 500; }
+:root[data-style="minimal"] .chip .count, :root[data-style="minimal"] .view-btn .count { background: transparent; border: 1px solid currentColor; opacity: .7; }
+:root[data-style="minimal"] .badge { border-radius: 6px; background: transparent !important; border: 1px solid currentColor; text-transform: uppercase; letter-spacing: .06em; font-size: .64rem; }
+:root[data-style="minimal"] .btn, :root[data-style="minimal"] .icon-btn { border-radius: 8px; }
+:root[data-style="minimal"] .view-switch { border-radius: 10px; }
+:root[data-style="minimal"] .view-btn { border-radius: 7px; }
+:root[data-style="minimal"] .shop-avatar { border-radius: 8px; }
+:root[data-style="minimal"] .pickup-box, :root[data-style="minimal"] .ticket-when, :root[data-style="minimal"] .pax-box { border-radius: 8px; }
+:root[data-style="minimal"] .tix-btn { border-radius: 8px; background: transparent; border: 1px solid var(--border); }
+
+/* ---- Elegáns ---- */
+:root[data-style="elegant"] { --font-body: "DM Sans", system-ui, sans-serif; --font-head: "Fraunces", Georgia, "Times New Roman", serif; --radius: 6px;
+  --shadow: 0 1px 0 rgba(0,0,0,.03), 0 14px 34px rgba(20,22,50,.07); }
+:root[data-style="elegant"] .brand h1 { font-weight: 600; font-style: italic; letter-spacing: -.01em; font-size: 1.45rem; }
+:root[data-style="elegant"] h1, :root[data-style="elegant"] h2, :root[data-style="elegant"] h3 { font-weight: 600; letter-spacing: -.005em; }
+:root[data-style="elegant"] .card { border-radius: 6px; border: 1px solid var(--border); border-top: 3px solid var(--primary); padding: 18px 18px 14px; }
+:root[data-style="elegant"] .chip { border-radius: 3px; text-transform: uppercase; letter-spacing: .1em; font-size: .7rem; font-weight: 600; height: 34px; }
+:root[data-style="elegant"] .badge { border-radius: 2px; text-transform: uppercase; letter-spacing: .14em; font-size: .6rem; font-weight: 700; padding: 5px 9px; }
+:root[data-style="elegant"] .btn { border-radius: 3px; letter-spacing: .05em; font-weight: 600; }
+:root[data-style="elegant"] .icon-btn { border-radius: 50%; }
+:root[data-style="elegant"] .shop-avatar { border-radius: 50%; font-family: "Fraunces", serif; font-weight: 600; }
+:root[data-style="elegant"] .view-switch { border-radius: 4px; }
+:root[data-style="elegant"] .view-btn { border-radius: 3px; text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; }
+:root[data-style="elegant"] .pickup-box, :root[data-style="elegant"] .ticket-when, :root[data-style="elegant"] .pax-box, :root[data-style="elegant"] .tix-btn { border-radius: 4px; }
+:root[data-style="elegant"] .code-label { letter-spacing: .18em; }
+:root[data-style="elegant"] .date-block { border-radius: 2px; }
+
+/* ---- Bohókás ---- */
+:root[data-style="playful"] { --font-body: "Fredoka", "Trebuchet MS", system-ui, sans-serif; --font-head: "Fredoka", "Trebuchet MS", system-ui, sans-serif; --radius: 26px; }
+:root[data-style="playful"] body {
+  background-image: radial-gradient(color-mix(in srgb, var(--primary) 16%, transparent) 1.6px, transparent 1.8px);
+  background-size: 22px 22px; }
+:root[data-style="playful"] .brand h1 { font-weight: 700; font-size: 1.45rem; }
+:root[data-style="playful"] .brand-icon { border-radius: 40% 60% 55% 45% / 50% 45% 55% 50%; }
+:root[data-style="playful"] .card { border: 2px solid color-mix(in srgb, var(--primary) 28%, var(--border)); border-radius: 26px;
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--primary) 22%, transparent); }
+:root[data-style="playful"] #list > .card:nth-child(odd) { transform: rotate(-.7deg); }
+:root[data-style="playful"] #list > .card:nth-child(even) { transform: rotate(.7deg); }
+:root[data-style="playful"] .chip { border-width: 2px; font-weight: 600; }
+:root[data-style="playful"] .chip.active { animation: ck-pop .35s ease; }
+:root[data-style="playful"] .btn { border-radius: 18px; font-weight: 600; box-shadow: 0 4px 0 color-mix(in srgb, var(--text) 20%, transparent); }
+:root[data-style="playful"] .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 20%, transparent); }
+:root[data-style="playful"] .badge { transform: rotate(4deg); font-weight: 600; }
+:root[data-style="playful"] .shop-avatar { border-radius: 40% 60% 55% 45% / 50% 45% 55% 50%; }
+:root[data-style="playful"] .tix-btn { border-radius: 18px; box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 25%, transparent); }
+:root[data-style="playful"] .pickup-box, :root[data-style="playful"] .ticket-when, :root[data-style="playful"] .pax-box { border-radius: 22px; }
+@keyframes ck-pop { 0% { transform: scale(1); } 40% { transform: scale(1.12) rotate(-2deg); } 100% { transform: scale(1); } }
+
+/* ---- Trendi (üveghatás) ---- */
+:root[data-style="trendy"] { --font-body: "Space Grotesk", system-ui, sans-serif; --font-head: "Space Grotesk", system-ui, sans-serif; --radius: 24px;
+  --shadow: 0 10px 40px rgba(20,22,50,.10); }
+:root[data-style="trendy"] body {
+  background:
+    radial-gradient(60% 40% at 10% 0%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 100% 20%, color-mix(in srgb, #f472b6 26%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 50% 100%, color-mix(in srgb, #22d3ee 20%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed; }
+:root[data-style="trendy"] .topbar { background: color-mix(in srgb, var(--surface) 55%, transparent); border-bottom-color: color-mix(in srgb, #fff 40%, transparent); }
+:root[data-style="trendy"] .brand h1 { font-weight: 700; letter-spacing: -.04em; font-size: 1.5rem; }
+:root[data-style="trendy"] .card, :root[data-style="trendy"] .chip, :root[data-style="trendy"] #search,
+:root[data-style="trendy"] .view-switch, :root[data-style="trendy"] .icon-btn {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid color-mix(in srgb, #fff 55%, transparent); }
+:root[data-style="trendy"] .chip.active { background: var(--primary); }
+:root[data-style="trendy"] .badge { background: color-mix(in srgb, var(--surface) 70%, transparent) !important; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+:root[data-style="trendy"] .badge::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
+:root[data-style="trendy"] .btn { border-radius: 999px; }
+:root[data-style="trendy"] .btn-primary { box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 40%, transparent); }
+:root[data-style="trendy"] .pickup-box, :root[data-style="trendy"] .ticket-when, :root[data-style="trendy"] .pax-box {
+  background: color-mix(in srgb, var(--primary-soft) 60%, transparent); border-radius: 18px; }
+:root[data-style="trendy"] .tix-btn { border-radius: 14px; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+
+/* ---- Fiatalos (neo-brutál) ---- */
+:root[data-style="young"] { --font-body: "Bricolage Grotesque", system-ui, sans-serif; --font-head: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif; --radius: 14px; --ink: var(--text); }
+:root[data-style="young"] .brand h1 { font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; font-size: 1.4rem; }
+:root[data-style="young"] .brand-icon, :root[data-style="young"] .icon-btn { border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); border-radius: 12px; }
+:root[data-style="young"] .card { border: 2.5px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); border-radius: 14px; }
+:root[data-style="young"] .chip { border: 2px solid var(--ink); font-weight: 700; border-radius: 10px; }
+:root[data-style="young"] .chip.active { box-shadow: 3px 3px 0 var(--ink); }
+:root[data-style="young"] #search, :root[data-style="young"] .view-switch { border: 2.5px solid var(--ink); border-radius: 12px; }
+:root[data-style="young"] .view-btn.active { box-shadow: 2px 2px 0 var(--ink); border: 2px solid var(--ink); }
+:root[data-style="young"] .badge { border: 2px solid var(--ink); transform: rotate(-4deg); font-weight: 800; text-transform: uppercase; font-size: .66rem; box-shadow: 2px 2px 0 var(--ink); }
+:root[data-style="young"] .btn { border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); border-radius: 12px; font-weight: 800; }
+:root[data-style="young"] .btn:active { transform: translate(3px, 3px); box-shadow: none; }
+:root[data-style="young"] .shop-avatar { border: 2.5px solid var(--ink); border-radius: 12px; }
+:root[data-style="young"] .pickup-box, :root[data-style="young"] .ticket-when, :root[data-style="young"] .pax-box { border: 2px solid var(--ink); border-radius: 12px; }
+:root[data-style="young"] .tix-btn { border: 2px solid var(--ink); border-radius: 10px; box-shadow: 2px 2px 0 var(--ink); }
+:root[data-style="young"] .code-value { font-weight: 800; }
+:root[data-style="young"] .date-block { border: 2px solid var(--ink); }
+
+/* ---- Stílus- és kabalaválasztó a beállításokban ---- */
+.style-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.style-card {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 10px 6px 8px;
+  display: grid; justify-items: center; gap: 2px; cursor: pointer; color: var(--text);
+}
+.style-card .aa { font-size: 1.45rem; line-height: 1.1; }
+.style-card .nm { font-size: .72rem; font-weight: 600; color: var(--muted); }
+.style-card.on { outline: 2px solid var(--text); outline-offset: -1px; }
+.pet-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pet-card {
+  border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 6px 2px;
+  display: grid; justify-items: center; gap: 2px; cursor: pointer; font-size: .7rem; font-weight: 600; color: var(--text);
+}
+.pet-card .pet-mini { width: 46px; height: 30px; display: grid; place-items: center; font-size: 18px; }
+.pet-card .pet-mini svg { width: 46px; height: 30px; }
+.pet-card.on { outline: 2px solid var(--text); outline-offset: -1px; }
+
+/* ==========================================================================
+   Kiskedvenc-animációk (pets.js)
+   ========================================================================== */
+.pet { overflow: visible; }
+.pet * { transform-box: fill-box; }
+.pet-blink { transform-origin: center; animation: pet-blink 4.2s infinite; }
+.pet-ear-l { transform-origin: 50% 100%; animation: pet-ear 5s infinite; }
+.pet-ear-r { transform-origin: 50% 100%; animation: pet-ear 5s 1.4s infinite; }
+.pet-tail { transform-origin: 0% 100%; animation: pet-swish 2.2s ease-in-out infinite; }
+.pet-wag { transform-origin: 0% 100%; animation: pet-wag .36s ease-in-out infinite; }
+.pet-earflop-l { transform-origin: 70% 5%; animation: pet-flop 1.8s ease-in-out infinite; }
+.pet-earflop-r { transform-origin: 30% 5%; animation: pet-flop 1.8s ease-in-out infinite reverse; }
+.pet-tongue { transform-origin: 50% 0%; animation: pet-tongue .55s ease-in-out infinite; }
+.pet-bob { animation: pet-bob 2.4s ease-in-out infinite; }
+.pet-box { transform-origin: 50% 100%; animation: pet-sway 1.7s ease-in-out infinite; }
+.pet-flip-l { transform-origin: 100% 40%; animation: pet-flip 1.3s ease-in-out infinite; }
+.pet-flip-r { transform-origin: 0% 40%; animation: pet-flip-r 1.3s ease-in-out infinite .2s; }
+.pet-pigeon-head { transform-origin: 75% 95%; animation: pet-pigeon 2.6s ease-in-out infinite; }
+.pet-wing { transform-origin: 15% 50%; animation: pet-ruffle 3.4s ease-in-out infinite; }
+.pet.jump, .jump > .pet { animation: pet-jump .85s cubic-bezier(.3,1.6,.5,1); }
+
+@keyframes pet-blink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.1); } }
+@keyframes pet-ear { 0%, 84%, 100% { rotate: 0deg; } 87% { rotate: -14deg; } 90% { rotate: 7deg; } 93% { rotate: 0deg; } }
+@keyframes pet-swish { 0%, 100% { rotate: -12deg; } 50% { rotate: 14deg; } }
+@keyframes pet-wag { 0%, 100% { rotate: -20deg; } 50% { rotate: 18deg; } }
+@keyframes pet-flop { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+@keyframes pet-tongue { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.3); } }
+@keyframes pet-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes pet-sway { 0%, 100% { rotate: -9deg; } 50% { rotate: 9deg; } }
+@keyframes pet-flip { 0%, 100% { rotate: 0deg; } 50% { rotate: -24deg; } }
+@keyframes pet-flip-r { 0%, 100% { rotate: 0deg; } 50% { rotate: 24deg; } }
+@keyframes pet-pigeon {
+  0%, 30%, 100% { transform: translate(0, 0) rotate(0deg); }
+  12% { transform: translate(5px, 0) rotate(0deg); }
+  24% { transform: translate(0, 0) rotate(0deg); }
+  55% { transform: translate(2px, 5px) rotate(24deg); }
+  64% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes pet-ruffle { 0%, 88%, 100% { rotate: 0deg; } 92% { rotate: -6deg; } 96% { rotate: 3deg; } }
+@keyframes pet-jump { 0% { transform: translateY(0); } 30% { transform: translateY(-16px) rotate(-6deg); } 60% { transform: translateY(0) rotate(0); } 78% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
+
+.empty-emoji .pet { width: 160px; height: 107px; }

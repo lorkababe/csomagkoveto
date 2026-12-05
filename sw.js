@@ -3,12 +3,13 @@
  * - QR-könyvtár (CDN): cache-first
  * - Apps Script API: NEM kerül cache-be (az app maga tárolja az utolsó választ)
  */
-const VERSION = 'ck-v1.7.0';
+const VERSION = 'ck-v2.0.1';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './pets.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -34,7 +35,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     // a jegy-PDF-ek gyorsítótárát (ck-files-*) nem töröljük verzióváltáskor
-    await Promise.all(keys.filter(k => k !== VERSION && !k.startsWith('ck-files')).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k !== VERSION && !k.startsWith('ck-files') && !k.startsWith('ck-fonts')).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -46,6 +47,15 @@ self.addEventListener('fetch', (event) => {
 
   // API-hívások (script.google.com / googleusercontent.com) – mindig hálózat, nincs cache
   if (/(^|\.)script\.google(usercontent)?\.com$/.test(url.hostname) || url.hostname.endsWith('googleusercontent.com')) return;
+
+  // Google Fonts (a stílusok betűi): cache-first, így offline is megmaradnak
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(caches.open('ck-fonts-v1').then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
 
   // CDN: cache-first
   if (CDN.includes(req.url)) {
