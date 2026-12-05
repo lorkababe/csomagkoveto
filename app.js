@@ -100,7 +100,10 @@
       testing: 'Tesztelés…', testOk: '✅ Kapcsolat rendben – {n} sor a táblázatban.',
       netErr: '❌ Hálózati/CORS hiba – ellenőrizd az URL-t és a „Bárki” hozzáférést.',
       needUrlToken: 'Előbb add meg az URL-t és a tokent.', running: 'Levelek feldolgozása a szerveren… (akár 1–4 perc)',
-      runDone: '✅ Kész: {p} új levél, ebből {o} rendelés/jegy{e}.', runErrors: ', {n} hiba', invalidForm: '❌ Adj meg érvényes https URL-t és tokent.'
+      runDone: '✅ Kész: {p} új levél, ebből {o} rendelés/jegy{e}.', runErrors: ', {n} hiba', invalidForm: '❌ Adj meg érvényes https URL-t és tokent.',
+      passengers: 'Utasok és jegyek', ticketsSummary: '{t} jegy · {p} utas · {b} foglalás', bookingRefs: 'Foglalási számok',
+      ticketN: '{n}. jegy', openPdf: 'Megnyitás PDF-ként', pdfFail: 'Az előnézet nem tölthető be. Nyisd meg PDF-ként:',
+      showTicketHint: 'Ellenőrzéskor a teljes jegyet mutasd fel. Nagyításhoz húzd szét két ujjal.'
     },
     en: {
       appTitle: 'My parcels', refresh: 'Refresh', settings: 'Settings', viewLabel: 'View',
@@ -149,7 +152,10 @@
       testing: 'Testing…', testOk: '✅ Connected – {n} rows in the sheet.',
       netErr: '❌ Network/CORS error – check the URL and the “Anyone” access setting.',
       needUrlToken: 'Enter the URL and token first.', running: 'Processing emails on the server… (up to 1–4 minutes)',
-      runDone: '✅ Done: {p} new emails, {o} orders/tickets{e}.', runErrors: ', {n} errors', invalidForm: '❌ Enter a valid https URL and token.'
+      runDone: '✅ Done: {p} new emails, {o} orders/tickets{e}.', runErrors: ', {n} errors', invalidForm: '❌ Enter a valid https URL and token.',
+      passengers: 'Passengers & tickets', ticketsSummary: '{t} tickets · {p} passengers · {b} bookings', bookingRefs: 'Booking refs',
+      ticketN: 'Ticket {n}', openPdf: 'Open as PDF', pdfFail: 'Preview could not be loaded. Open it as a PDF:',
+      showTicketHint: 'Show the whole ticket at inspection. Pinch to zoom.'
     }
   };
 
@@ -420,7 +426,9 @@
     const tickets = all.filter(isTicket);
     const counts = { pickup: 0, transit: 0, done: 0, all: parcels.length, upcoming: 0, past: 0, tall: tickets.length };
     parcels.forEach(o => counts[category(o)]++);
-    tickets.forEach(o => counts[ticketCat(o)]++);
+    const tgroups = groupTickets(tickets);
+    counts.tall = tgroups.length;
+    tgroups.forEach(g => counts[ticketCat(g.primary)]++);
     counts.vparcels = counts.pickup + counts.transit;
     counts.vtickets = counts.upcoming;
     $$('[data-count]').forEach(el => { el.textContent = counts[el.dataset.count]; });
@@ -451,12 +459,16 @@
         c.classList.toggle('active', on);
         c.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-      list = sortTickets(tickets.filter(o => (tfilter === 'tall' || ticketCat(o) === tfilter) && matchesQuery(o, state.query)));
+      list = sortTickets(tgroups
+        .filter(g => (tfilter === 'tall' || ticketCat(g.primary) === tfilter) &&
+          g.orders.some(o => matchesQuery(o, state.query) || (o.ticketFiles || []).some(f => matchesQuery({ id: f.passenger, item: f.desc }, state.query))))
+        .map(g => g.primary))
+        .map(p => tgroups.find(g => g.primary === p));
       emptyKey = { upcoming: 'emptyUpcoming', past: 'emptyPast', tall: 'emptyTall' }[tfilter];
     }
 
     $('#skeleton').hidden = !(state.loading && !state.orders.length);
-    $('#list').innerHTML = list.map(o => isTicket(o) ? ticketCardHtml(o) : cardHtml(o)).join('');
+    $('#list').innerHTML = view === 'tickets' ? list.map(ticketCardHtml).join('') : list.map(cardHtml).join('');
 
     const empty = !state.loading && list.length === 0;
     $('#emptyState').hidden = !empty;
@@ -614,7 +626,29 @@
       '&details=' + encodeURIComponent(details) + '&location=' + encodeURIComponent(loc);
   }
 
-  function ticketCardHtml(o) {
+  /** Azonos utazás/esemény (ugyanaz a kezdés) több foglalása egy kártyára kerül. */
+  function groupTickets(list) {
+    const groups = [];
+    const byKey = {};
+    list.forEach(o => {
+      const norm = v => String(v || '').toLowerCase().replace(/[^0-9a-záéíóöőúüű]/g, '');
+      const key = o.start && /\d{2}:\d{2}/.test(o.start)
+        ? (o.category || '') + '|' + o.start.slice(0, 16)
+        : (o.start ? (o.category || '') + '|' + o.start.slice(0, 10) + '|' + norm(o.destination) : 'id|' + o.id);
+      if (!byKey[key]) { byKey[key] = { key: key, orders: [] }; groups.push(byKey[key]); }
+      byKey[key].orders.push(o);
+    });
+    groups.forEach(g => {
+      g.primary = g.orders.slice().sort((a, b) =>
+        (b.end ? 1 : 0) - (a.end ? 1 : 0) || String(b.item || '').length - String(a.item || '').length)[0];
+      g.start = g.primary.start; g.end = g.primary.end; g.category = g.primary.category;
+    });
+    return groups;
+  }
+
+  function ticketCardHtml(group) {
+    const o = group.primary;
+    const orders = group.orders;
     const tc = ticketCat(o);
     const icon = TICKET_ICON[o.ticketType] || '🎫';
     const d = parseDate(o.start);
@@ -648,6 +682,45 @@
         <span><b>${esc(o.origin || '–')}</b></span><span class="arrow" aria-hidden="true">→</span><span class="to"><b>${esc(o.destination || '–')}</b></span>
       </div>` : (!travel && o.destination ? `<div class="address">📍 ${esc(o.destination)}</div>` : '');
 
+    // Ülőhelyek, foglalási számok, utasok – az összes összevont foglalásból
+    const seats = Array.from(new Set(orders.map(x => x.seat).filter(Boolean)));
+    const seatHtml = seats.length ? `<div class="meta">${seats.map(x => `<span>💺 ${esc(x)}</span>`).join('')}</div>` : '';
+    const refs = Array.from(new Set(orders.map(x => x.id).filter(id => id && !/^GEN-/.test(id))));
+    const refsHtml = refs.length === 1 ? `
+      <div class="ref-row"><span>${esc(t('bookingRef'))}: <code>${esc(refs[0])}</code></span>
+        <button class="btn btn-copy" style="background:var(--surface-2)" data-action="copy" data-value="${esc(refs[0])}" aria-label="${esc(t('copyRef'))}">📋</button></div>`
+      : refs.length > 1 ? `
+      <div class="refs"><span class="refs-label">${esc(t('bookingRefs'))}:</span>
+        ${refs.map(r => `<button class="ref-chip" data-action="copy" data-value="${esc(r)}" aria-label="${esc(t('copyRef'))} ${esc(r)}"><code>${esc(r)}</code> 📋</button>`).join('')}</div>` : '';
+
+    const files = [];
+    orders.forEach(x => (x.ticketFiles || []).forEach(f => files.push(f)));
+    let paxHtml = '';
+    if (files.length) {
+      const byPax = {};
+      const order = [];
+      files.forEach(f => {
+        const k = (f.passenger || '?').trim();
+        if (!byPax[k]) { byPax[k] = []; order.push(k); }
+        byPax[k].push(f);
+      });
+      paxHtml = `
+      <div class="pax-box">
+        <div class="pax-head"><strong>${esc(t('passengers'))}</strong>
+          <span class="muted small">${esc(t('ticketsSummary', { t: files.length, p: order.length, b: Math.max(refs.length, 1) }))}</span></div>
+        ${order.map(name => `
+          <div class="pax">
+            <div class="pax-name">👤 ${esc(name)}</div>
+            <div class="pax-tix">
+              ${byPax[name].map((f, i) => `
+                <button class="tix-btn" data-action="ticketfile" data-file="${esc(f.fileId)}" data-title="${esc(name + (f.desc ? ' – ' + f.desc : ''))}">
+                  <span aria-hidden="true">🎫</span><span class="tix-label">${esc(f.desc || t('ticketN', { n: i + 1 }))}</span>
+                </button>`).join('')}
+            </div>
+          </div>`).join('')}
+      </div>`;
+    }
+
     const details = [[t('dSeller'), o.webshop], [t('dSubject'), o.subject], [t('dAccount'), o.account],
       [t('dUpdated'), o.updatedAt ? o.updatedAt.replace('T', ' ') : '']]
       .filter(r => r[1]).map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('');
@@ -664,11 +737,10 @@
       </div>
       ${whenHtml}
       ${routeHtml}
-      ${o.seat ? `<div class="meta"><span>💺 ${esc(o.seat)}</span></div>` : ''}
-      ${o.id && !/^GEN-/.test(o.id) ? `
-      <div class="ref-row"><span>${esc(t('bookingRef'))}: <code>${esc(o.id)}</code></span>
-        <button class="btn btn-copy" style="background:var(--surface-2)" data-action="copy" data-value="${esc(o.id)}" aria-label="${esc(t('copyRef'))}">📋</button></div>` : ''}
-      ${qrHtml}
+      ${seatHtml}
+      ${refsHtml}
+      ${paxHtml}
+      ${paxHtml ? '' : qrHtml}
       ${(cal || (mapsTarget && tc === 'upcoming')) ? `
       <div class="actions">
         ${cal ? `<a class="btn btn-primary" href="${esc(cal)}" target="_blank" rel="noopener">📅 ${esc(t('addCal'))}</a>` : ''}
@@ -676,6 +748,119 @@
       </div>` : ''}
       ${details ? `<details class="more"><summary>${esc(t('details'))}</summary><dl>${details}</dl></details>` : ''}
     </article>`;
+  }
+
+  /* ---------------- Jegy-PDF-ek ---------------- */
+  const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const FILE_CACHE = 'ck-files-v1';
+  const memFiles = {};
+
+  /** A PDF base64 tartalma: előbb a helyi tárból (offline is), különben a backendről. */
+  async function getFileB64(id) {
+    if (memFiles[id]) return memFiles[id];
+    const key = new Request(location.origin + '/__ck_file/' + encodeURIComponent(id));
+    let cache = null;
+    try { cache = await caches.open(FILE_CACHE); } catch (e) { cache = null; }
+    if (cache) {
+      const hit = await cache.match(key);
+      if (hit) return (memFiles[id] = await hit.text());
+    }
+    const data = await apiGet({ action: 'qr', id: id }, { timeout: 45000 });
+    const b64 = String(data.dataUrl || '').replace(/^data:[^,]*,/, '');
+    memFiles[id] = b64;
+    if (cache) { try { await cache.put(key, new Response(b64)); } catch (e) { /* tárhely tele */ } }
+    return b64;
+  }
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (loadPdfJs._p) return loadPdfJs._p;
+    loadPdfJs._p = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = PDFJS;
+      sc.onload = () => {
+        if (!window.pdfjsLib) { reject(new Error('pdf.js')); return; }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+        resolve(window.pdfjsLib);
+      };
+      sc.onerror = () => { loadPdfJs._p = null; reject(new Error('pdf.js')); };
+      document.head.appendChild(sc);
+    });
+    return loadPdfJs._p;
+  }
+
+  function openPdfBlob(b64) {
+    const url = URL.createObjectURL(new Blob([b64ToBytes(b64)], { type: 'application/pdf' }));
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  async function openTicketFile(fileId, title) {
+    const wrap = $('#qrDialog .qr-full');
+    const box = $('#qrFullBox');
+    wrap.classList.add('pdf-mode');
+    $('#qrTitle').textContent = title || '';
+    $('#qrCodeText').textContent = '';
+    box.innerHTML = `<p class="muted">${esc(t('loading'))}</p>`;
+    if (!$('#qrDialog').open) $('#qrDialog').showModal();
+    try { if ('wakeLock' in navigator && !state.wakeLock) state.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* nem kritikus */ }
+
+    let b64;
+    try { b64 = await getFileB64(fileId); }
+    catch (e) { box.innerHTML = `<p>${esc(t('qrLoadFail'))}</p><p class="muted small">${esc(e.message)}</p>`; return; }
+
+    try {
+      const lib = await loadPdfJs();
+      const doc = await lib.getDocument({ data: b64ToBytes(b64) }).promise;
+      const pages = document.createElement('div');
+      pages.className = 'pdf-pages';
+      const cssWidth = Math.min(window.innerWidth - 32, 820);
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (cssWidth * dpr) / base.width });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', (title || 'Jegy') + ' – ' + i + '/' + doc.numPages);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        pages.appendChild(canvas);
+      }
+      box.innerHTML = `<p class="muted small pdf-hint">${esc(t('showTicketHint'))}</p>`;
+      box.appendChild(pages);
+      const btn = document.createElement('button');
+      btn.className = 'btn'; btn.textContent = t('openPdf');
+      btn.addEventListener('click', () => openPdfBlob(b64));
+      box.appendChild(btn);
+    } catch (e) {
+      box.innerHTML = `<p>${esc(t('pdfFail'))}</p>`;
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-primary'; btn.textContent = t('openPdf');
+      btn.addEventListener('click', () => openPdfBlob(b64));
+      box.appendChild(btn);
+    }
+  }
+
+  /** A közelgő (30 napon belüli) utak jegyeit előre letölti, hogy offline is meglegyenek. */
+  async function prefetchTicketFiles() {
+    const soon = Date.now() + 30 * 86400000;
+    const ids = [];
+    state.orders.filter(isTicket).forEach(o => {
+      const d = parseDate(o.start);
+      if (ticketCat(o) === 'upcoming' && (!d || d.getTime() < soon)) (o.ticketFiles || []).forEach(f => ids.push(f.fileId));
+    });
+    for (const id of ids) {
+      try { await getFileB64(id); } catch (e) { return; } // hálózati hiba → később újra
+    }
   }
 
   /* ---------------- QR ---------------- */
@@ -722,6 +907,7 @@
     const o = state.orders.find(x => x.id === id);
     if (!o) return;
     const box = $('#qrFullBox');
+    $('#qrDialog .qr-full').classList.remove('pdf-mode');
     $('#qrTitle').textContent = (o.webshop || '') + (o.item ? ' – ' + o.item : '');
     $('#qrCodeText').textContent = isTicket(o) ? '' : (o.pickupCode || '');
     box.innerHTML = '';
@@ -741,6 +927,7 @@
 
   function closeQr() {
     $('#qrDialog').close();
+    $('#qrDialog .qr-full').classList.remove('pdf-mode');
     if (state.wakeLock) { state.wakeLock.release().catch(() => {}); state.wakeLock = null; }
   }
 
@@ -803,6 +990,7 @@
         store.set(LS.cache, { orders: state.orders.map(o => Object.assign({}, o, { qrImage: '' })), updated: state.updated });
       }
       if (!silent) toast(t('refreshed'));
+      setTimeout(prefetchTicketFiles, 1500);
     } catch (e) {
       const offline = !navigator.onLine || e.name === 'AbortError' || e instanceof TypeError;
       if (offline) $('#offlineBanner').hidden = false;
@@ -994,6 +1182,7 @@
       if (!btn) return;
       if (btn.dataset.action === 'copy') { e.preventDefault(); copyText(btn.dataset.value); }
       if (btn.dataset.action === 'qr') { e.preventDefault(); openQr(btn.dataset.id); }
+      if (btn.dataset.action === 'ticketfile') { e.preventDefault(); openTicketFile(btn.dataset.file, btn.dataset.title); }
     });
     $('#list').addEventListener('change', (e) => {
       const cb = e.target.closest('[data-action="receive"]');
@@ -1001,8 +1190,11 @@
     });
 
     $('#btnQrClose').addEventListener('click', closeQr);
-    $('#qrDialog').addEventListener('click', (e) => { if (e.target.closest('.qr-full-box')) return; if (e.target.id !== 'btnQrClose') closeQr(); });
-    $('#qrDialog').addEventListener('close', () => { if (state.wakeLock) { state.wakeLock.release().catch(() => {}); state.wakeLock = null; } });
+    $('#qrDialog').addEventListener('click', (e) => {
+      if (e.target.closest('.qr-full-box') || e.target.closest('.pdf-mode')) { if (e.target.id === 'btnQrClose') closeQr(); return; }
+      if (e.target.id !== 'btnQrClose') closeQr();
+    });
+    $('#qrDialog').addEventListener('close', () => { $('#qrDialog .qr-full').classList.remove('pdf-mode'); if (state.wakeLock) { state.wakeLock.release().catch(() => {}); state.wakeLock = null; } });
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.updated && Date.now() - new Date(state.updated).getTime() > 60000) refresh(true);

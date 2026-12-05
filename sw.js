@@ -3,7 +3,7 @@
  * - QR-könyvtár (CDN): cache-first
  * - Apps Script API: NEM kerül cache-be (az app maga tárolja az utolsó választ)
  */
-const VERSION = 'ck-v1.2.0';
+const VERSION = 'ck-v1.3.0';
 const SHELL = [
   './',
   './index.html',
@@ -14,7 +14,11 @@ const SHELL = [
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
 ];
-const CDN = ['https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
+const CDN = [
+  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -29,7 +33,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)));
+    // a jegy-PDF-ek gyorsítótárát (ck-files-*) nem töröljük verzióváltáskor
+    await Promise.all(keys.filter(k => k !== VERSION && !k.startsWith('ck-files')).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });

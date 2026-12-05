@@ -46,6 +46,8 @@ const DEFAULTS = {
   // Tárolás
   SHEET_NAME: 'Rendelesek',
   LOG_SHEET_NAME: 'Feldolgozott',
+  FILES_SHEET_NAME: 'JegyFajlok',
+  MAX_PDFS: '8',                // ennyi PDF-mellékletet küld egy levélből a Gemininek
   QR_FOLDER_NAME: 'Csomagkoveto_QR',
   QR_INLINE_MAX_CHARS: '45000', // e fölött a QR-kép Drive-ba kerül (cella limit: 50 000)
 
@@ -210,6 +212,36 @@ function getOrdersSheet_() {
   if (!sh) sh = ss.insertSheet(cfg_('SHEET_NAME'));
   ensureHeaders_(sh, HEADERS);
   return sh;
+}
+
+const FILE_HEADERS = ['RendelesID', 'Utas', 'Leiras', 'FileId', 'FajlNev', 'MessageID', 'Letrehozva'];
+
+function getFilesSheet_() {
+  const ss = getSpreadsheet_();
+  let sh = ss.getSheetByName(cfg_('FILES_SHEET_NAME'));
+  if (!sh) sh = ss.insertSheet(cfg_('FILES_SHEET_NAME'));
+  ensureHeaders_(sh, FILE_HEADERS);
+  return sh;
+}
+
+/** { RendelesID: [ {passenger, desc, fileId, name} ] } */
+function readTicketFiles_() {
+  const sh = getFilesSheet_();
+  const map = headerMap_(sh);
+  const out = {};
+  const last = sh.getLastRow();
+  if (last < 2) return out;
+  sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues().forEach(function (v) {
+    const id = String(v[map.RendelesID] || '');
+    if (!id || !v[map.FileId]) return;
+    (out[id] = out[id] || []).push({
+      passenger: String(v[map.Utas] || ''),
+      desc: String(v[map.Leiras] || ''),
+      fileId: String(v[map.FileId]),
+      name: String(v[map.FajlNev] || '')
+    });
+  });
+  return out;
 }
 
 function getLogSheet_() {
@@ -400,8 +432,9 @@ function processMessage_(msg, thread) {
   const date = msg.getDate();
   const body = extractBodyText_(msg);
   const images = collectImageCandidates_(msg);
+  const pdfs = collectPdfCandidates_(msg);
 
-  const ai = callGemini_(subject, from, date, body, images);
+  const ai = callGemini_(subject, from, date, body, images, pdfs);
   if (!ai || ai.is_order_related !== true) {
     return { isOrder: false };
   }
@@ -421,6 +454,22 @@ function processMessage_(msg, thread) {
   order.threadId = thread.getId();
 
   const res = updateOrInsertOrder(order);
+
+  // Jegy-PDF-ek utasonként
+  if (order.category !== 'Csomag' && pdfs.length) {
+    const listed = Array.isArray(ai.ticket_files) ? ai.ticket_files : [];
+    const used = {};
+    listed.forEach(function (tf) {
+      const i = Number(tf && tf.pdf_index);
+      if (!(i >= 0 && i < pdfs.length) || used[i]) return;
+      used[i] = true;
+      saveTicketFile_(res.orderId, pdfs[i], cleanStr_(tf.passenger, 80), cleanStr_(tf.description, 160), msg.getId());
+    });
+    // Ha a Gemini nem sorolta be, de a fájlnév jegyre utal, akkor is mentjük
+    pdfs.forEach(function (p, i) {
+      if (!used[i] && /jegy|ticket|boarding|besz[aá]ll|pass/i.test(p.name)) saveTicketFile_(res.orderId, p, '', '', msg.getId());
+    });
+  }
   return { isOrder: true, action: res.action, orderId: res.orderId };
 }
 
@@ -510,6 +559,62 @@ function collectImageCandidates_(msg) {
   return out.slice(0, 4);
 }
 
+/**
+ * PDF-mellékletek (pl. MÁV/repülő/színházjegy). A számlát, szerződési feltételeket kihagyja.
+ */
+function collectPdfCandidates_(msg) {
+  const SKIP = /sz[aá]ml|invoice|receipt|nyugta|bizonylat|felt[eé]tel|terms|[aá]szf|kivonat|szerz[oő]d|igazol[aá]s|policy|adatv[eé]delem/i;
+  const out = [];
+  try {
+    msg.getAttachments({ includeInlineImages: false, includeAttachments: true }).forEach(function (a) {
+      const ct = (a.getContentType() || '').toLowerCase();
+      const name = a.getName() || '';
+      if ((ct === 'application/pdf' || /\.pdf$/i.test(name)) && !SKIP.test(name) && a.getSize() <= 4 * 1024 * 1024) {
+        out.push({ blob: a.copyBlob().setContentType('application/pdf'), name: name });
+      }
+    });
+  } catch (e) { Logger.log('PDF-olvasási hiba: ' + e); }
+  return out.slice(0, cfgInt_('MAX_PDFS'));
+}
+
+/** Utasnév a fájlnévből, ha a Gemini nem adott: "JEGY-Pribek_Gabriella-0722.pdf" → "Pribek Gabriella". */
+function passengerFromFilename_(name) {
+  const m = String(name).replace(/\.pdf$/i, '').replace(/^(jegy|ticket|e-?ticket|boarding[-_ ]?pass)[-_ ]*/i, '')
+    .replace(/[-_ ]*\d{5,}$/, '').replace(/[_-]+/g, ' ').trim();
+  return m || name;
+}
+
+/** Jegy-PDF mentése a privát Drive-mappába + sor a JegyFajlok lapon (duplikáció nélkül). */
+function saveTicketFile_(orderId, pdf, passenger, desc, messageId) {
+  const sh = getFilesSheet_();
+  const map = headerMap_(sh);
+  const last = sh.getLastRow();
+  if (last >= 2) {
+    const rows = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][map.FajlNev]) === pdf.name && String(rows[i][map.MessageID]) === messageId) {
+        // már mentve – csak a leírást/nevet frissítjük, ha most jobb jött
+        if (passenger) sh.getRange(i + 2, map.Utas + 1).setValue(passenger);
+        if (desc) sh.getRange(i + 2, map.Leiras + 1).setValue(desc);
+        if (String(rows[i][map.RendelesID]) !== String(orderId)) sh.getRange(i + 2, map.RendelesID + 1).setNumberFormat('@').setValue(orderId);
+        return;
+      }
+    }
+  }
+  const file = getQrFolder_().createFile(pdf.blob.setName(pdf.name));
+  const row = new Array(sh.getLastColumn()).fill('');
+  row[map.RendelesID] = orderId;
+  row[map.Utas] = passenger || passengerFromFilename_(pdf.name);
+  row[map.Leiras] = desc || '';
+  row[map.FileId] = file.getId();
+  row[map.FajlNev] = pdf.name;
+  row[map.MessageID] = messageId;
+  row[map.Letrehozva] = new Date();
+  const r = sh.getLastRow() + 1;
+  sh.getRange(r, map.RendelesID + 1).setNumberFormat('@');
+  sh.getRange(r, 1, 1, row.length).setValues([row]);
+}
+
 /** QR-kép tárolása: kicsi → data URL a cellában; nagy → privát Drive mappa. */
 function storeQrImage_(blob, orderId) {
   const mime = blob.getContentType() || 'image/png';
@@ -563,20 +668,35 @@ function geminiSchema_() {
       has_qr: { type: 'BOOLEAN' },
       qr_data: nStr,
       qr_image_index: { type: 'INTEGER', nullable: true },
+      ticket_files: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            pdf_index: { type: 'INTEGER' },
+            passenger: { type: 'STRING' },
+            description: { type: 'STRING' }
+          },
+          required: ['pdf_index']
+        }
+      },
       confidence: { type: 'NUMBER' }
     },
     required: ['is_order_related', 'category', 'status', 'delivery_type', 'has_qr'],
     propertyOrdering: ['is_order_related', 'category', 'ticket_type', 'start_datetime', 'end_datetime',
       'origin', 'destination', 'seat_info', 'order_id', 'tracking_number', 'webshop', 'carrier',
       'item_summary', 'status', 'delivery_date', 'pickup_deadline', 'delivery_type', 'address',
-      'pickup_code', 'has_qr', 'qr_data', 'qr_image_index', 'confidence']
+      'pickup_code', 'has_qr', 'qr_data', 'qr_image_index', 'ticket_files', 'confidence']
   };
 }
 
-function buildPrompt_(subject, from, date, body, images) {
+function buildPrompt_(subject, from, date, body, images, pdfs) {
   const imgList = images.length
     ? images.map(function (im, i) { return '  [' + i + '] ' + im.name + (im.hint ? ' (QR-gyanús név)' : ''); }).join('\n')
     : '  (nincs kép)';
+  const pdfList = pdfs && pdfs.length
+    ? pdfs.map(function (p, i) { return '  [' + i + '] ' + p.name; }).join('\n')
+    : '  (nincs PDF)';
   return [
     'Te egy magyar nyelvű e-mail-elemző vagy. Feladatod: egy webshop-, futár- vagy jegyvásárlási levélből',
     'kinyerni az adatokat, KIZÁRÓLAG a megadott JSON-sémában.',
@@ -629,10 +749,18 @@ function buildPrompt_(subject, from, date, body, images) {
     '  a képen lévő QR-kódot biztosan ki tudod olvasni, ide írd. Bizonytalanság esetén null.',
     '- qr_image_index: a csatolt képek közül annak indexe, amelyik az ÁTVÉTELHEZ szükséges QR-kód',
     '  (nem logó, nem termékkép, nem bannerkép). Ha egyik sem, null.',
+    '- ticket_files: jegynél MINDEN olyan csatolt PDF, ami utazásra/belépésre jogosító jegy (menetjegy,',
+    '  helyjegy, beszállókártya, belépőjegy). pdf_index = a PDF sorszáma az alábbi listában; passenger =',
+    '  az utas teljes neve ékezetekkel, ahogy a jegyen áll; description = rövid magyar leírás, pl.',
+    '  "Menetjegy · oda-vissza · 1. oszt." vagy "Helyjegy · Budapest-Kelenföld → Wien Hbf · 26. kocsi 54. hely".',
+    '  Számla, igazolás, feltételek NEM jegy. Csomagnál üres lista.',
     '- confidence: 0–1 közötti szám, mennyire vagy biztos az adatokban.',
     '',
-    'Csatolt képek:',
+    'Csatolt képek (a képek a levél után, ebben a sorrendben jönnek):',
     imgList,
+    '',
+    'Csatolt PDF-ek (a képek után, ebben a sorrendben jönnek):',
+    pdfList,
     '',
     '--- LEVÉL ---',
     'Feladó: ' + from,
@@ -646,14 +774,18 @@ function buildPrompt_(subject, from, date, body, images) {
  * Gemini hívás újrapróbálással, modell-tartalékkal és séma nélküli visszaeséssel.
  * Dob: Error (rateLimited=true 429-nél, permanent=true végleges 4xx-nél).
  */
-function callGemini_(subject, from, date, body, images) {
+function callGemini_(subject, from, date, body, images, pdfs) {
+  pdfs = pdfs || [];
   const props = PropertiesService.getScriptProperties();
   const apiKey = props.getProperty('GEMINI_API_KEY');
   if (!apiKey) throw new Error('Hiányzik a GEMINI_API_KEY.');
 
-  const parts = [{ text: buildPrompt_(subject, from, date, body, images) }];
+  const parts = [{ text: buildPrompt_(subject, from, date, body, images, pdfs) }];
   images.forEach(function (im) {
     parts.push({ inline_data: { mime_type: im.blob.getContentType(), data: Utilities.base64Encode(im.blob.getBytes()) } });
+  });
+  pdfs.forEach(function (p) {
+    parts.push({ inline_data: { mime_type: 'application/pdf', data: Utilities.base64Encode(p.blob.getBytes()) } });
   });
 
   // Modellsorrend: legutóbb működő → beállított → tartalékok
@@ -695,7 +827,7 @@ function callGemini_(subject, from, date, body, images) {
 
 function geminiRequest_(model, apiKey, parts, useSchema) {
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-  const generationConfig = { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 2048 };
+  const generationConfig = { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4096 };
   if (useSchema) generationConfig.responseSchema = geminiSchema_();
   const payload = { contents: [{ role: 'user', parts: parts }], generationConfig: generationConfig };
 
@@ -838,6 +970,12 @@ function normalizeAiResult_(ai, subject, threadId) {
     destination: isTicket ? clean(ai.destination, 300) : '',
     seat: isTicket ? clean(ai.seat_info, 120) : ''
   };
+}
+
+function cleanStr_(v, max) {
+  if (v === null || v === undefined) return '';
+  const s = String(v).trim();
+  return /^(null|n\/a|none|-)$/i.test(s) ? '' : truncate_(s, max || 200);
 }
 
 function shortHash_(s) {
@@ -1034,7 +1172,12 @@ function doGet(e) {
     // list
     const sh = getOrdersSheet_();
     const rows = readOrders_(sh).rows;
-    const orders = rows.filter(function (r) { return r.RendelesID; }).map(toApiOrder_);
+    const files = readTicketFiles_();
+    const orders = rows.filter(function (r) { return r.RendelesID; }).map(function (r) {
+      const o = toApiOrder_(r);
+      o.ticketFiles = files[o.id] || [];
+      return o;
+    });
     return jsonOut_({ ok: true, updated: new Date().toISOString(), count: orders.length, orders: orders });
   } catch (err) {
     return jsonOut_({ ok: false, error: String(err && err.message || err) });
