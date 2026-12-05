@@ -1,0 +1,71 @@
+/* Csomagkövető – service worker
+ * - App shell: stale-while-revalidate (gyors indulás, háttérben frissül)
+ * - QR-könyvtár (CDN): cache-first
+ * - Apps Script API: NEM kerül cache-be (az app maga tárolja az utolsó választ)
+ */
+const VERSION = 'ck-v1.0.0';
+const SHELL = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png'
+];
+const CDN = ['https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    await cache.addAll(SHELL);
+    // A CDN-fájl hiánya ne akassza meg a telepítést
+    await Promise.all(CDN.map(u => cache.add(new Request(u, { mode: 'cors' })).catch(() => {})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // API-hívások (script.google.com / googleusercontent.com) – mindig hálózat, nincs cache
+  if (/(^|\.)script\.google(usercontent)?\.com$/.test(url.hostname) || url.hostname.endsWith('googleusercontent.com')) return;
+
+  // CDN: cache-first
+  if (CDN.includes(req.url)) {
+    event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      const copy = res.clone();
+      caches.open(VERSION).then(c => c.put(req, copy));
+      return res;
+    })));
+    return;
+  }
+
+  // Saját origin: stale-while-revalidate
+  if (url.origin === self.location.origin) {
+    event.respondWith((async () => {
+      const cache = await caches.open(VERSION);
+      const cached = await cache.match(req, { ignoreSearch: true });
+      const network = fetch(req).then(res => {
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      }).catch(() => null);
+      if (cached) { event.waitUntil(network); return cached; }
+      const res = await network;
+      if (res) return res;
+      if (req.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
+      return Response.error();
+    })());
+  }
+});
