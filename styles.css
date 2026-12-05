@@ -604,3 +604,8 @@ h1, h2, h3, .when-text .time, .pax-name, .tix-kind { font-family: var(--font-hea
 
 /* „Ez nem rendelés – elrejtés” gomb a Részletek alatt */
 .btn-hide { margin-top: 10px; width: 100%; font-size: 13px; color: var(--muted); background: var(--surface-2); border: 1px dashed var(--border); }
+
+/* Jegy linken (Jegy.hu stb.) */
+.ticket-links { margin: 10px 0 4px; display: grid; gap: 8px; }
+.ticket-links .btn { width: 100%; justify-content: center; }
+.ticket-links p { margin: 0; }

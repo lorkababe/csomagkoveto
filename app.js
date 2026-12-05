@@ -126,7 +126,7 @@
       rateLimited: '\u23f3 A Gemini ingyenes kerete most betelt \u2013 p\u00e1r perc m\u00falva mag\u00e1t\u00f3l \u00fajrapr\u00f3b\u00e1lja.',
       notReady: 'M\u00e9g nem vehet\u0151 \u00e1t', storeCode: 'Rendel\u00e9ssz\u00e1m \u2013 mondd be a pultn\u00e1l', openingHours: 'Nyitva: {h}',
       mascotStoreCat: 'Mia\u00fa! \u00c1tveheted a boltban.', mascotStoreSeal: 'Arf! \u00c1tveheted a boltban.',
-      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
+      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', openTicketLink: 'Jegy megnyit\u00e1sa', ticketLinkHint: 'A jegy a jegyiroda oldal\u00e1n van \u2013 ott mutasd fel a QR-k\u00f3dot.', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
       paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegy\u00e9t, a K\u00f6vetkez\u0151 \u203a-vel j\u00f6n a helyjegye, majd a k\u00f6vetkez\u0151 utas.'
     },
     en: {
@@ -188,7 +188,7 @@
       rateLimited: '\u23f3 Gemini free quota is used up for now \u2013 it will retry automatically in a few minutes.',
       notReady: 'Not ready for pickup yet', storeCode: 'Order number \u2013 tell it at the counter', openingHours: 'Open: {h}',
       mascotStoreCat: 'Meow! Ready for pickup in store.', mascotStoreSeal: 'Arf! Ready for pickup in store.',
-      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
+      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', openTicketLink: 'Open ticket', ticketLinkHint: 'The ticket lives on the seller\'s site \u2013 show the QR code from there.', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
       paxNote: 'Outbound/Return opens the passenger\u2019s ticket; Next \u203a shows the seat reservation, then the next passenger.'
     }
   };
@@ -761,6 +761,10 @@
   function ticketCardHtml(group) {
     const o = Object.assign({}, group.primary, { start: group.start, end: group.end });
     const orders = group.orders;
+    // jegy linken (pl. Jegy.hu): gomb a jegy megnyit\u00e1s\u00e1hoz
+    const links = [...new Set(orders.map(x => x.ticketUrl).filter(u => /^https:\/\//i.test(u || '')))];
+    const linkHtml = links.length ? `<div class="ticket-links">${links.map((u, i) => `<a class="btn btn-primary ticket-link" href="${esc(u)}" target="_blank" rel="noopener">\ud83c\udf9f\ufe0f ${esc(t('openTicketLink'))}${links.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}
+      <p class="muted small">${esc(t('ticketLinkHint'))}</p></div>` : '';
     // \u00f6sszevont foglal\u00e1sn\u00e1l a c\u00edm a teljes l\u00e9tsz\u00e1mot mutassa
     const paxCount = new Set([].concat(...orders.map(x => (x.ticketFiles || []).map(f => (f.passenger || '').trim())))).size;
     if (orders.length > 1 && paxCount > 0) {
@@ -942,6 +946,7 @@
       ${refsHtml}
       ${paxHtml}
       ${paxHtml ? '' : qrHtml}
+      ${linkHtml}
       ${(cal || (mapsTarget && tc === 'upcoming')) ? `
       <div class="actions">
         ${cal ? `<a class="btn btn-primary" href="${esc(cal)}" target="_blank" rel="noopener">\ud83d\udcc5 ${esc(t('addCal'))}</a>` : ''}
@@ -1707,7 +1712,18 @@
     refresh(true);
 
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW', err));
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('sw.js').then(reg => {
+        // visszat\u00e9r\u00e9skor (app el\u0151t\u00e9rbe j\u00f6n) n\u00e9zzen \u00faj verzi\u00f3t
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+      }).catch(err => console.warn('SW', err));
+      // \u00faj verzi\u00f3 \u00e1tvette az ir\u00e1ny\u00edt\u00e1st \u2192 egyszeri \u00fajrat\u00f6lt\u00e9s, hogy r\u00f6gt\u00f6n az \u00faj app fusson
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloaded) return;
+        if ($('#qrDialog').open || $('#settingsDialog').open) return;
+        reloaded = true; location.reload();
+      });
     }
   }
 

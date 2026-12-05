@@ -3,7 +3,7 @@
  * - QR-k\u00f6nyvt\u00e1r (CDN): cache-first
  * - Apps Script API: NEM ker\u00fcl cache-be (az app maga t\u00e1rolja az utols\u00f3 v\u00e1laszt)
  */
-const VERSION = 'ck-v2.3.0';
+const VERSION = 'ck-v2.4.0';
 const SHELL = [
   './',
   './index.html',
@@ -24,7 +24,7 @@ const CDN = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll(SHELL);
+    await cache.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))); // ne a böngésző régi HTTP-cache-éből
     // A CDN-f\u00e1jl hi\u00e1nya ne akassza meg a telep\u00edt\u00e9st
     await Promise.all(CDN.map(u => cache.add(new Request(u, { mode: 'cors' })).catch(() => {})));
     await self.skipWaiting();
@@ -72,7 +72,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(VERSION);
       const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req).then(res => {
+      const network = fetch(req, { cache: 'no-cache' }).then(res => {
         if (res && res.ok) cache.put(req, res.clone());
         return res;
       }).catch(() => null);
