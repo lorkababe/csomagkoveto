@@ -99,7 +99,7 @@
       unknown: 'Ismeretlen', qrAlt: '\u00c1tv\u00e9teli QR-k\u00f3d', qrZoom: 'QR-k\u00f3d nagy\u00edt\u00e1sa', tapToZoom: 'Koppints a nagy\u00edt\u00e1shoz',
       pickupCode: 'Nyit\u00f3k\u00f3d', copy: 'M\u00e1sol\u00e1s', copyCode: 'Nyit\u00f3k\u00f3d m\u00e1sol\u00e1sa', pickupUntil: '\u00c1tvehet\u0151 eddig: {d}',
       map: 'T\u00e9rk\u00e9p', route: '\u00datvonal', received: '\u00c1tv\u00e9ve', receive: '\u00c1tvettem', manual: 'k\u00e9zzel jel\u00f6lve', saving: 'ment\u00e9s\u2026',
-      notOrder: 'Ez nem rendel\u00e9s \u2013 elrejt\u00e9s', hiddenToast: 'Elrejtve. \u00daj lev\u00e9l sem hozza vissza.',
+      notOrder: 'Ez nem rendel\u00e9s \u2013 elrejt\u00e9s', notTicket: 'Ez nem jegy / duplik\u00e1lt \u2013 elrejt\u00e9s', hiddenToast: 'Elrejtve. \u00daj lev\u00e9l sem hozza vissza.',
       details: 'R\u00e9szletek', dId: 'Azonos\u00edt\u00f3', dTracking: 'Csomagsz\u00e1m', dCarrier: 'Fut\u00e1r', dAccount: 'Fi\u00f3k',
       dSubject: 'Utols\u00f3 lev\u00e9l', dUpdated: 'Friss\u00edtve', dSeller: 'Elad\u00f3',
       notShipped: 'M\u00e9g nem adt\u00e1k fel', orderedToday: 'ma rendelve', waitingDays: '{n} napja v\u00e1r felad\u00e1sra',
@@ -161,7 +161,7 @@
       unknown: 'Unknown', qrAlt: 'Pickup QR code', qrZoom: 'Enlarge QR code', tapToZoom: 'Tap to enlarge',
       pickupCode: 'Pickup code', copy: 'Copy', copyCode: 'Copy pickup code', pickupUntil: 'Pick up by {d}',
       map: 'Map', route: 'Directions', received: 'Picked up', receive: 'I picked it up', manual: 'marked by hand', saving: 'saving\u2026',
-      notOrder: 'Not an order \u2013 hide it', hiddenToast: 'Hidden. New emails won\'t bring it back.',
+      notOrder: 'Not an order \u2013 hide it', notTicket: 'Not a ticket / duplicate \u2013 hide it', hiddenToast: 'Hidden. New emails won\'t bring it back.',
       details: 'Details', dId: 'ID', dTracking: 'Tracking no.', dCarrier: 'Carrier', dAccount: 'Account',
       dSubject: 'Last email', dUpdated: 'Updated', dSeller: 'Seller',
       notShipped: 'Not shipped yet', orderedToday: 'ordered today', waitingDays: 'waiting {n} days to ship',
@@ -907,7 +907,8 @@
         ${cal ? `<a class="btn btn-primary" href="${esc(cal)}" target="_blank" rel="noopener">\ud83d\udcc5 ${esc(t('addCal'))}</a>` : ''}
         ${mapsTarget && tc === 'upcoming' ? `<a class="btn" href="${esc(mapsDirUrl(mapsTarget))}" target="_blank" rel="noopener">\ud83e\udded ${esc(t('route'))}</a>` : ''}
       </div>` : ''}
-      ${details ? `<details class="more"><summary>${esc(t('details'))}</summary><dl>${details}</dl></details>` : ''}
+      <details class="more"><summary>${esc(t('details'))}</summary>${details ? `<dl>${details}</dl>` : ''}
+        <button type="button" class="btn btn-hide" data-action="hide" data-id="${esc(orders.map(x => x.id).join('\n'))}">\ud83d\ude48 ${esc(t('notTicket'))}</button></details>
     </article>`;
   }
 
@@ -1339,17 +1340,18 @@
     }
   }
 
-  async function hideOrder(id) {
-    const idx = state.orders.findIndex(x => x.id === id);
-    if (idx < 0) return;
-    const removed = state.orders.splice(idx, 1)[0];
+  async function hideOrder(idList) {
+    const ids = String(idList).split('\n').filter(Boolean);
+    const before = state.orders.slice();
+    state.orders = state.orders.filter(x => ids.indexOf(x.id) < 0);
+    if (state.orders.length === before.length) return;
     render();
     try {
-      await apiPost({ action: 'hide', id: id, value: true });
+      for (const id of ids) await apiPost({ action: 'hide', id: id, value: true });
       store.set(LS.cache, { orders: state.orders, updated: state.updated });
       toast(t('hiddenToast'), 3000);
     } catch (e) {
-      state.orders.splice(idx, 0, removed);
+      state.orders = before;
       render();
       toast(t('saveFailed', { e: e.message }), 3500);
     }
