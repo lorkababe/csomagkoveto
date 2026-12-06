@@ -381,6 +381,8 @@
     let rest = (m[5] || '').trim();
     rest = rest.replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, y, mo, da) => shortDate(new Date(+y, +mo - 1, +da)));
     rest = rest.replace(/^-\s*/, '\u2013 ');
+    // időablaknál (pl. dec. 7–9.) a „holnap” mellé a dátum is kell, különben félreérthető
+    if (rest && diff >= -1 && diff <= 1) label = shortDate(d) + ' (' + label + ')';
     return label + time + (rest ? ' ' + rest : '');
   }
 
