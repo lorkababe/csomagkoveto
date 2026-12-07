@@ -126,7 +126,7 @@
       rateLimited: '\u23f3 A Gemini ingyenes kerete most betelt \u2013 p\u00e1r perc m\u00falva mag\u00e1t\u00f3l \u00fajrapr\u00f3b\u00e1lja.',
       notReady: 'M\u00e9g nem vehet\u0151 \u00e1t', storeCode: 'Rendel\u00e9ssz\u00e1m \u2013 mondd be a pultn\u00e1l', openingHours: 'Nyitva: {h}',
       mascotStoreCat: 'Mia\u00fa! \u00c1tveheted a boltban.', mascotStoreSeal: 'Arf! \u00c1tveheted a boltban.',
-      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', notifyLabel: '\ud83d\udd14 \u00c9rtes\u00edt\u00e9s, ha v\u00e1ltozik valami', notifyHint: '\u00daj rendel\u00e9s, feladt\u00e1k, \u00e1tvehet\u0151 (k\u00f3ddal), k\u00e9sik, k\u00e9zbes\u00edtve, \u00faj jegy. Kb. 15 percenk\u00e9nt n\u00e9z r\u00e1.', notifyTest: 'Pr\u00f3ba-\u00e9rtes\u00edt\u00e9s', notifyTestTitle: '\ud83d\udce6 \u00c1tvehet\u0151: Pr\u00f3ba Webshop', notifyTestText: 'k\u00f3d: 123456 \u00b7 Foxpost \u2013 \u00edgy fog kin\u00e9zni', pinWidget: '\ud83d\udcf2 Widget hozz\u00e1ad\u00e1sa a kezd\u0151k\u00e9perny\u0151h\u00f6z', pinWidgetOk: 'N\u00e9zd meg a felugr\u00f3 ablakot: koppints a \u201eHozz\u00e1ad\u00e1s\u201d gombra.', pinWidgetNo: 'Ez a telefon nem engedi az appb\u00f3l kirakni \u2013 a kezd\u0151k\u00e9perny\u0151 Widgetek list\u00e1j\u00e1ban keresd: Csomi.', openTicketLink: 'Jegy megnyit\u00e1sa', ticketLinkHint: 'A jegy a jegyiroda oldal\u00e1n van \u2013 ott mutasd fel a QR-k\u00f3dot.', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
+      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', carrierParcel: '-csomag', senderUnknown: 'Felad\u00f3 ismeretlen', mergeQ: 'Melyik rendel\u00e9sedhez tartozik ez a csomag?', mergeBtn: '\u00d6sszevon\u00e1s', mergedToast: '\u00d6sszevonva \u2013 a csomagsz\u00e1m \u00e9s az automata \u00e1tker\u00fclt a rendel\u00e9sedhez.', notifyLabel: '\ud83d\udd14 \u00c9rtes\u00edt\u00e9s, ha v\u00e1ltozik valami', notifyHint: '\u00daj rendel\u00e9s, feladt\u00e1k, \u00e1tvehet\u0151 (k\u00f3ddal), k\u00e9sik, k\u00e9zbes\u00edtve, \u00faj jegy. Kb. 15 percenk\u00e9nt n\u00e9z r\u00e1.', notifyTest: 'Pr\u00f3ba-\u00e9rtes\u00edt\u00e9s', notifyTestTitle: '\ud83d\udce6 \u00c1tvehet\u0151: Pr\u00f3ba Webshop', notifyTestText: 'k\u00f3d: 123456 \u00b7 Foxpost \u2013 \u00edgy fog kin\u00e9zni', pinWidget: '\ud83d\udcf2 Widget hozz\u00e1ad\u00e1sa a kezd\u0151k\u00e9perny\u0151h\u00f6z', pinWidgetOk: 'N\u00e9zd meg a felugr\u00f3 ablakot: koppints a \u201eHozz\u00e1ad\u00e1s\u201d gombra.', pinWidgetNo: 'Ez a telefon nem engedi az appb\u00f3l kirakni \u2013 a kezd\u0151k\u00e9perny\u0151 Widgetek list\u00e1j\u00e1ban keresd: Csomi.', openTicketLink: 'Jegy megnyit\u00e1sa', ticketLinkHint: 'A jegy a jegyiroda oldal\u00e1n van \u2013 ott mutasd fel a QR-k\u00f3dot.', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
       paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegy\u00e9t, a K\u00f6vetkez\u0151 \u203a-vel j\u00f6n a helyjegye, majd a k\u00f6vetkez\u0151 utas.'
     },
     en: {
@@ -188,7 +188,7 @@
       rateLimited: '\u23f3 Gemini free quota is used up for now \u2013 it will retry automatically in a few minutes.',
       notReady: 'Not ready for pickup yet', storeCode: 'Order number \u2013 tell it at the counter', openingHours: 'Open: {h}',
       mascotStoreCat: 'Meow! Ready for pickup in store.', mascotStoreSeal: 'Arf! Ready for pickup in store.',
-      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', notifyLabel: '\ud83d\udd14 Notify me when something changes', notifyHint: 'New order, shipped, ready for pickup (with code), delayed, delivered, new ticket. Checks about every 15 minutes.', notifyTest: 'Test notification', notifyTestTitle: '\ud83d\udce6 Ready for pickup: Test shop', notifyTestText: 'code: 123456 \u00b7 Foxpost \u2013 this is how it looks', pinWidget: '\ud83d\udcf2 Add widget to home screen', pinWidgetOk: 'Check the pop-up and tap \u201cAdd\u201d.', pinWidgetNo: 'This phone doesn\'t allow adding it from the app \u2013 find \u201cCsomi\u201d in the home screen widget list.', openTicketLink: 'Open ticket', ticketLinkHint: 'The ticket lives on the seller\'s site \u2013 show the QR code from there.', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
+      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', carrierParcel: ' parcel', senderUnknown: 'Sender unknown', mergeQ: 'Which of your orders is this parcel?', mergeBtn: 'Merge', mergedToast: 'Merged \u2013 the parcel number and locker moved to your order.', notifyLabel: '\ud83d\udd14 Notify me when something changes', notifyHint: 'New order, shipped, ready for pickup (with code), delayed, delivered, new ticket. Checks about every 15 minutes.', notifyTest: 'Test notification', notifyTestTitle: '\ud83d\udce6 Ready for pickup: Test shop', notifyTestText: 'code: 123456 \u00b7 Foxpost \u2013 this is how it looks', pinWidget: '\ud83d\udcf2 Add widget to home screen', pinWidgetOk: 'Check the pop-up and tap \u201cAdd\u201d.', pinWidgetNo: 'This phone doesn\'t allow adding it from the app \u2013 find \u201cCsomi\u201d in the home screen widget list.', openTicketLink: 'Open ticket', ticketLinkHint: 'The ticket lives on the seller\'s site \u2013 show the QR code from there.', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
       paxNote: 'Outbound/Return opens the passenger\u2019s ticket; Next \u203a shows the seat reservation, then the next passenger.'
     }
   };
@@ -381,7 +381,7 @@
     let rest = (m[5] || '').trim();
     rest = rest.replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, y, mo, da) => shortDate(new Date(+y, +mo - 1, +da)));
     rest = rest.replace(/^-\s*/, '\u2013 ');
-    // időablaknál (pl. dec. 7–9.) a „holnap” mellé a dátum is kell, különben félreérthető
+    // time window (e.g. Dec 7-9): show the date next to today/tomorrow to avoid confusion
     if (rest && diff >= -1 && diff <= 1) label = shortDate(d) + ' (' + label + ')';
     return label + time + (rest ? ' ' + rest : '');
   }
@@ -587,6 +587,14 @@
       return d && cat === 'pickup' && (d - Date.now()) < 36 * 3600000;
     })();
     const withMascot = cat === 'pickup' && state.prefs.mascot !== 'none';
+    // fut\u00e1rc\u00e9g levele felad\u00f3 n\u00e9lk\u00fcl (pl. GLS): k\u00e9zzel hozz\u00e1rendelhet\u0151 egy rendel\u00e9sedhez
+    const carrierOnly = CARRIER_RE.test(o.webshop || '') && (!o.item || /felad\u00f3 ismeretlen|csomag$/i.test(o.item));
+    const mergeTargets = carrierOnly && cat !== 'done' ? state.orders.filter(x => x.id !== o.id && !isTicket(x) && !x.received &&
+      x.status !== '\u00c1tv\u00e9ve' && !CARRIER_RE.test(x.webshop || '')) : [];
+    const mergeHtml = mergeTargets.length ? `<div class="merge-box">
+        <label class="small muted" for="mg-${esc(o.id)}">${esc(t('mergeQ'))}</label>
+        <div class="merge-row"><select id="mg-${esc(o.id)}">${mergeTargets.map(x => `<option value="${esc(x.id)}">${esc(x.webshop + (x.item ? ' \u00b7 ' + x.item : ''))}</option>`).join('')}</select>
+        <button type="button" class="btn btn-primary" data-action="merge" data-id="${esc(o.id)}">${esc(t('mergeBtn'))}</button></div></div>` : '';
 
     let qrHtml = '';
     if (cat !== 'done' && (o.qrImage || o.qrRef || o.qrText)) {
@@ -653,8 +661,8 @@
       <div class="card-head">
         <div class="shop-avatar" style="background:hsl(${hue} 62% 42%)" aria-hidden="true">${esc(initials(o.webshop))}</div>
         <div class="card-title">
-          <h3>${esc(o.webshop || t('unknown'))}</h3>
-          ${o.item ? `<p class="item">${esc(o.item)}</p>` : ''}
+          <h3>${esc(carrierOnly ? String(o.webshop).split(/\s+/)[0] + t('carrierParcel') : (o.webshop || t('unknown')))}</h3>
+          ${carrierOnly ? `<p class="item">${esc(t('senderUnknown'))}</p>` : (o.item ? `<p class="item">${esc(o.item)}</p>` : '')}
         </div>
         <span class="badge ${STATUS_CLASS[status] || 'st-ordered'}">${esc(L(status))}</span>
       </div>
@@ -676,6 +684,7 @@
           ${pending ? `<span class="sub"> \u00b7 ${esc(t('saving'))}</span>` : ''}
         </span>
       </label>
+      ${mergeHtml}
       <details class="more"><summary>${esc(t('details'))}</summary>${details ? `<dl>${details}</dl>` : ''}
         <button type="button" class="btn btn-hide" data-action="hide" data-id="${esc(o.id)}">\ud83d\ude48 ${esc(t('notOrder'))}</button></details>
     </article>`;
@@ -1479,6 +1488,23 @@
     }
   }
 
+  const CARRIER_RE = /\bgls|foxpost|packeta|zasilkovna|\bmpl\b|magyar posta|\bdpd|expressone|sameday|easybox|\bdhl\b|\bups\b|fedex|inpost/i;
+
+  async function mergeOrder(srcId, targetId) {
+    if (!srcId || !targetId) return;
+    try {
+      const res = await apiPost({ action: 'merge', id: srcId, target: targetId });
+      if (!res || !res.ok) throw new Error((res && res.error) || 'merge');
+      state.orders = state.orders.filter(x => x.id !== srcId).map(x => x.id === targetId && res.order ? Object.assign({}, x, res.order) : x);
+      store.set(LS.cache, { orders: state.orders, updated: state.updated });
+      render();
+      toast(t('mergedToast'), 3000);
+      const nat = native(); if (nat && nat.refreshWidget) try { nat.refreshWidget(); } catch (e) { }
+    } catch (e) {
+      toast(t('saveFailed', { e: e.message }), 3500);
+    }
+  }
+
   async function hideOrder(idList) {
     const ids = String(idList).split('\n').filter(Boolean);
     const before = state.orders.slice();
@@ -1678,6 +1704,7 @@
       if (!btn) return;
       if (btn.dataset.action === 'copy') { e.preventDefault(); copyText(btn.dataset.value); }
       if (btn.dataset.action === 'hide') { e.preventDefault(); hideOrder(btn.dataset.id); return; }
+      if (btn.dataset.action === 'merge') { e.preventDefault(); mergeOrder(btn.dataset.id, $('#mg-' + CSS.escape(btn.dataset.id)).value); return; }
       if (btn.dataset.action === 'qr') { e.preventDefault(); openQr(btn.dataset.id); }
       if (btn.dataset.action === 'ticketdir' || btn.dataset.action === 'ticketfile') {
         e.preventDefault();

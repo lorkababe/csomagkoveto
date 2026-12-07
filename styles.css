@@ -614,3 +614,8 @@ h1, h2, h3, .when-text .time, .pax-name, .tix-kind { font-family: var(--font-hea
 .notify-box { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
 .notify-box .check { display: flex; gap: 10px; align-items: center; font-weight: 600; }
 .notify-box p { margin: 6px 0 10px; }
+
+/* Futárcég-csomag hozzárendelése egy rendeléshez */
+.merge-box { margin: 10px 0 4px; padding: 10px; border-radius: 12px; background: var(--surface-2); display: grid; gap: 6px; }
+.merge-row { display: flex; gap: 8px; }
+.merge-row select { flex: 1; min-width: 0; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: inherit; font: inherit; }
