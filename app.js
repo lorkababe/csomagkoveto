@@ -589,11 +589,15 @@
     const withMascot = cat === 'pickup' && state.prefs.mascot !== 'none';
     // fut\u00e1rc\u00e9g levele felad\u00f3 n\u00e9lk\u00fcl (pl. GLS): k\u00e9zzel hozz\u00e1rendelhet\u0151 egy rendel\u00e9sedhez
     const carrierOnly = CARRIER_RE.test(o.webshop || '') && (!o.item || /felad\u00f3 ismeretlen|csomag$/i.test(o.item));
+    // csak csomagsz\u00e1m n\u00e9lk\u00fcli, nyitott rendel\u00e9sek j\u00f6hetnek sz\u00f3ba; a legval\u00f3sz\u00edn\u0171bb (Vinted-f\u00e9le, m\u00e9g nem feladott) el\u00f6l
     const mergeTargets = carrierOnly && cat !== 'done' ? state.orders.filter(x => x.id !== o.id && !isTicket(x) && !x.received &&
-      x.status !== '\u00c1tv\u00e9ve' && !CARRIER_RE.test(x.webshop || '')) : [];
+      x.status !== '\u00c1tv\u00e9ve' && !x.tracking && !CARRIER_RE.test(x.webshop || ''))
+      .sort((a, b) => (/vinted|j\u00f3fog\u00e1s|jofogas|vatera/i.test(b.webshop) - /vinted|j\u00f3fog\u00e1s|jofogas|vatera/i.test(a.webshop)) ||
+        ((b.status === 'Megrendelve') - (a.status === 'Megrendelve'))) : [];
+    const short = v => v.length > 42 ? v.slice(0, 41) + '\u2026' : v;
     const mergeHtml = mergeTargets.length ? `<div class="merge-box">
         <label class="small muted" for="mg-${esc(o.id)}">${esc(t('mergeQ'))}</label>
-        <div class="merge-row"><select id="mg-${esc(o.id)}">${mergeTargets.map(x => `<option value="${esc(x.id)}">${esc(x.webshop + (x.item ? ' \u00b7 ' + x.item : ''))}</option>`).join('')}</select>
+        <div class="merge-row"><select id="mg-${esc(o.id)}">${mergeTargets.map(x => `<option value="${esc(x.id)}">${esc(short(x.webshop + (x.item ? ' \u00b7 ' + x.item : '')))}</option>`).join('')}</select>
         <button type="button" class="btn btn-primary" data-action="merge" data-id="${esc(o.id)}">${esc(t('mergeBtn'))}</button></div></div>` : '';
 
     let qrHtml = '';
