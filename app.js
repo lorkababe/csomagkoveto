@@ -126,7 +126,7 @@
       rateLimited: '\u23f3 A Gemini ingyenes kerete most betelt \u2013 p\u00e1r perc m\u00falva mag\u00e1t\u00f3l \u00fajrapr\u00f3b\u00e1lja.',
       notReady: 'M\u00e9g nem vehet\u0151 \u00e1t', storeCode: 'Rendel\u00e9ssz\u00e1m \u2013 mondd be a pultn\u00e1l', openingHours: 'Nyitva: {h}',
       mascotStoreCat: 'Mia\u00fa! \u00c1tveheted a boltban.', mascotStoreSeal: 'Arf! \u00c1tveheted a boltban.',
-      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', carrierParcel: '-csomag', senderUnknown: 'Felad\u00f3 ismeretlen', mergeQ: 'Melyik rendel\u00e9sedhez tartozik ez a csomag?', mergeBtn: '\u00d6sszevon\u00e1s', mergedToast: '\u00d6sszevonva \u2013 a csomagsz\u00e1m \u00e9s az automata \u00e1tker\u00fclt a rendel\u00e9sedhez.', notifyLabel: '\ud83d\udd14 \u00c9rtes\u00edt\u00e9s, ha v\u00e1ltozik valami', notifyHint: '\u00daj rendel\u00e9s, feladt\u00e1k, \u00e1tvehet\u0151 (k\u00f3ddal), k\u00e9sik, k\u00e9zbes\u00edtve, \u00faj jegy. Kb. 15 percenk\u00e9nt n\u00e9z r\u00e1.', notifyTest: 'Pr\u00f3ba-\u00e9rtes\u00edt\u00e9s', notifyTestTitle: '\ud83d\udce6 \u00c1tvehet\u0151: Pr\u00f3ba Webshop', notifyTestText: 'k\u00f3d: 123456 \u00b7 Foxpost \u2013 \u00edgy fog kin\u00e9zni', pinWidget: '\ud83d\udcf2 Widget hozz\u00e1ad\u00e1sa a kezd\u0151k\u00e9perny\u0151h\u00f6z', pinWidgetOk: 'N\u00e9zd meg a felugr\u00f3 ablakot: koppints a \u201eHozz\u00e1ad\u00e1s\u201d gombra.', pinWidgetNo: 'Ez a telefon nem engedi az appb\u00f3l kirakni \u2013 a kezd\u0151k\u00e9perny\u0151 Widgetek list\u00e1j\u00e1ban keresd: Csomi.', openTicketLink: 'Jegy megnyit\u00e1sa', ticketLinkHint: 'A jegy a jegyiroda oldal\u00e1n van \u2013 ott mutasd fel a QR-k\u00f3dot.', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
+      paxSummary: '{p} utas \u00b7 oda-vissza \u00b7 {b} foglal\u00e1s', ticketSummary: '{n} k\u00f3d \u00b7 {b} foglal\u00e1s', entryCode: 'Bel\u00e9p\u0151k\u00f3d', ticketInMail: 'Jegy a lev\u00e9lben', ticketInMailHint: 'Enn\u00e9l a jegyn\u00e9l nincs k\u00fcl\u00f6n PDF: a visszaigazol\u00f3 levelet kell felmutatni.', carrierParcel: '-csomag', senderUnknown: 'Felad\u00f3 ismeretlen', mergeQ: 'Melyik rendel\u00e9sedhez tartozik ez a csomag?', mergeBtn: '\u00d6sszevon\u00e1s', mergedToast: '\u00d6sszevonva \u2013 a csomagsz\u00e1m \u00e9s az automata \u00e1tker\u00fclt a rendel\u00e9sedhez.', notifyLabel: '\ud83d\udd14 \u00c9rtes\u00edt\u00e9s, ha v\u00e1ltozik valami', notifyHint: '\u00daj rendel\u00e9s, feladt\u00e1k, \u00e1tvehet\u0151 (k\u00f3ddal), k\u00e9sik, k\u00e9zbes\u00edtve, \u00faj jegy. Kb. 15 percenk\u00e9nt n\u00e9z r\u00e1.', notifyTest: 'Pr\u00f3ba-\u00e9rtes\u00edt\u00e9s', notifyTestTitle: '\ud83d\udce6 \u00c1tvehet\u0151: Pr\u00f3ba Webshop', notifyTestText: 'k\u00f3d: 123456 \u00b7 Foxpost \u2013 \u00edgy fog kin\u00e9zni', pinWidget: '\ud83d\udcf2 Widget hozz\u00e1ad\u00e1sa a kezd\u0151k\u00e9perny\u0151h\u00f6z', pinWidgetOk: 'N\u00e9zd meg a felugr\u00f3 ablakot: koppints a \u201eHozz\u00e1ad\u00e1s\u201d gombra.', pinWidgetNo: 'Ez a telefon nem engedi az appb\u00f3l kirakni \u2013 a kezd\u0151k\u00e9perny\u0151 Widgetek list\u00e1j\u00e1ban keresd: Csomi.', openTicketLink: 'Jegy megnyit\u00e1sa', ticketLinkHint: 'A jegy a jegyiroda oldal\u00e1n van \u2013 ott mutasd fel a QR-k\u00f3dot.', seatWord: 'sz\u00e9k', foodCode: 'B\u00fcf\u00e9 / mozikaja', sharedCode: 'k\u00f6z\u00f6s QR, {n} f\u0151', doc: 'jegy', docs: 'jegy', seatShort: 'hely',
       paxNote: 'Az Oda/Vissza gomb megnyitja az utas menetjegy\u00e9t, a K\u00f6vetkez\u0151 \u203a-vel j\u00f6n a helyjegye, majd a k\u00f6vetkez\u0151 utas.'
     },
     en: {
@@ -188,7 +188,7 @@
       rateLimited: '\u23f3 Gemini free quota is used up for now \u2013 it will retry automatically in a few minutes.',
       notReady: 'Not ready for pickup yet', storeCode: 'Order number \u2013 tell it at the counter', openingHours: 'Open: {h}',
       mascotStoreCat: 'Meow! Ready for pickup in store.', mascotStoreSeal: 'Arf! Ready for pickup in store.',
-      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', carrierParcel: ' parcel', senderUnknown: 'Sender unknown', mergeQ: 'Which of your orders is this parcel?', mergeBtn: 'Merge', mergedToast: 'Merged \u2013 the parcel number and locker moved to your order.', notifyLabel: '\ud83d\udd14 Notify me when something changes', notifyHint: 'New order, shipped, ready for pickup (with code), delayed, delivered, new ticket. Checks about every 15 minutes.', notifyTest: 'Test notification', notifyTestTitle: '\ud83d\udce6 Ready for pickup: Test shop', notifyTestText: 'code: 123456 \u00b7 Foxpost \u2013 this is how it looks', pinWidget: '\ud83d\udcf2 Add widget to home screen', pinWidgetOk: 'Check the pop-up and tap \u201cAdd\u201d.', pinWidgetNo: 'This phone doesn\'t allow adding it from the app \u2013 find \u201cCsomi\u201d in the home screen widget list.', openTicketLink: 'Open ticket', ticketLinkHint: 'The ticket lives on the seller\'s site \u2013 show the QR code from there.', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
+      paxSummary: '{p} passengers \u00b7 return trip \u00b7 {b} bookings', ticketSummary: '{n} codes \u00b7 {b} bookings', entryCode: 'Entry code', ticketInMail: 'Ticket in the email', ticketInMailHint: 'No separate PDF for this ticket: show the confirmation email.', carrierParcel: ' parcel', senderUnknown: 'Sender unknown', mergeQ: 'Which of your orders is this parcel?', mergeBtn: 'Merge', mergedToast: 'Merged \u2013 the parcel number and locker moved to your order.', notifyLabel: '\ud83d\udd14 Notify me when something changes', notifyHint: 'New order, shipped, ready for pickup (with code), delayed, delivered, new ticket. Checks about every 15 minutes.', notifyTest: 'Test notification', notifyTestTitle: '\ud83d\udce6 Ready for pickup: Test shop', notifyTestText: 'code: 123456 \u00b7 Foxpost \u2013 this is how it looks', pinWidget: '\ud83d\udcf2 Add widget to home screen', pinWidgetOk: 'Check the pop-up and tap \u201cAdd\u201d.', pinWidgetNo: 'This phone doesn\'t allow adding it from the app \u2013 find \u201cCsomi\u201d in the home screen widget list.', openTicketLink: 'Open ticket', ticketLinkHint: 'The ticket lives on the seller\'s site \u2013 show the QR code from there.', seatWord: 'seat', foodCode: 'Snacks / food', sharedCode: 'shared QR, {n} people', doc: 'ticket', docs: 'tickets', seatShort: 'seat',
       paxNote: 'Outbound/Return opens the passenger\u2019s ticket; Next \u203a shows the seat reservation, then the next passenger.'
     }
   };
@@ -774,6 +774,13 @@
     const orders = group.orders;
     // jegy linken (pl. Jegy.hu): gomb a jegy megnyit\u00e1s\u00e1hoz
     const links = [...new Set(orders.map(x => x.ticketUrl).filter(u => /^https:\/\//i.test(u || '')))];
+    // Nincs PDF \u00e9s link: a lev\u00e9l maga a jegy \u2192 gomb a lev\u00e9l megnyit\u00e1s\u00e1hoz
+    const hasFiles = orders.some(x => (x.ticketFiles || []).length);
+    const thread = orders.map(x => (x.threadIds || [])[0]).filter(Boolean)[0];
+    const acct = (String(orders[0].account || '').match(/[\w.+-]+@gmail\.com/i) || [])[0];
+    const mailHtml = !hasFiles && !links.length && thread ? `<div class="ticket-links">
+      <a class="btn ticket-link" href="https://mail.google.com/mail/${acct ? '?authuser=' + encodeURIComponent(acct) : 'u/0/'}#all/${esc(thread)}" target="_blank" rel="noopener">\ud83d\udce7 ${esc(t('ticketInMail'))}</a>
+      <p class="muted small">${esc(t('ticketInMailHint'))}</p></div>` : '';
     const linkHtml = links.length ? `<div class="ticket-links">${links.map((u, i) => `<a class="btn btn-primary ticket-link" href="${esc(u)}" target="_blank" rel="noopener">\ud83c\udf9f\ufe0f ${esc(t('openTicketLink'))}${links.length > 1 ? ' ' + (i + 1) : ''}</a>`).join('')}
       <p class="muted small">${esc(t('ticketLinkHint'))}</p></div>` : '';
     // \u00f6sszevont foglal\u00e1sn\u00e1l a c\u00edm a teljes l\u00e9tsz\u00e1mot mutassa
@@ -826,6 +833,13 @@
       <div class="refs"><span class="refs-label">${esc(t('bookingRefs'))}:</span>
         ${refs.map(r => `<button class="ref-chip" data-action="copy" data-value="${esc(r)}" aria-label="${esc(t('copyRef'))} ${esc(r)}"><code>${esc(r)}</code> \ud83d\udccb</button>`).join('')}</div>` : '';
 
+    // Bel\u00e9p\u0151-/l\u00e1togat\u00e1si k\u00f3d (pl. Gamer \u201evisit code\u201d, Planet\u00e1rium \u201eEinlassnummer\u201d)
+    const codes = Array.from(new Set(orders.map(x => x.pickupCode).filter(Boolean)));
+    const entryHtml = codes.length ? codes.map(c => `
+      <div class="code-row">
+        <div><div class="code-label">${esc(t('entryCode'))}</div><div class="code-value${c.length > 7 ? ' long' : ''}">${esc(c)}</div></div>
+        <button class="btn btn-copy" data-action="copy" data-value="${esc(c)}" aria-label="${esc(t('copy'))}">\ud83d\udccb ${esc(t('copy'))}</button>
+      </div>`).join('') : '';
     const files = [];
     const seenNames = new Set();
     const normSt = v => String(v || '').toLowerCase().replace(/[^0-9a-z\u00e1\u00e9\u00ed\u00f3\u00f6\u0151\u00fa\u00fc\u0171]/g, '');
@@ -954,10 +968,12 @@
       ${whenHtml}
       ${routeHtml}
       ${seatHtml}
+      ${entryHtml}
       ${refsHtml}
       ${paxHtml}
       ${paxHtml ? '' : qrHtml}
       ${linkHtml}
+      ${mailHtml}
       ${(cal || (mapsTarget && tc === 'upcoming')) ? `
       <div class="actions">
         ${cal ? `<a class="btn btn-primary" href="${esc(cal)}" target="_blank" rel="noopener">\ud83d\udcc5 ${esc(t('addCal'))}</a>` : ''}
