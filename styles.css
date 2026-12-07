@@ -609,3 +609,8 @@ h1, h2, h3, .when-text .time, .pax-name, .tix-kind { font-family: var(--font-hea
 .ticket-links { margin: 10px 0 4px; display: grid; gap: 8px; }
 .ticket-links .btn { width: 100%; justify-content: center; }
 .ticket-links p { margin: 0; }
+
+/* Értesítések (Android-app) */
+.notify-box { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.notify-box .check { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.notify-box p { margin: 6px 0 10px; }
