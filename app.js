@@ -104,7 +104,7 @@
       notOrder: 'Ez nem rendel\u00e9s \u2013 elrejt\u00e9s', notTicket: 'Ez nem jegy / duplik\u00e1lt \u2013 elrejt\u00e9s', hiddenToast: 'Elrejtve. \u00daj lev\u00e9l sem hozza vissza.',
       details: 'R\u00e9szletek', dId: 'Azonos\u00edt\u00f3', dTracking: 'Csomagsz\u00e1m', dCarrier: 'Fut\u00e1r', dAccount: 'Fi\u00f3k',
       dSubject: 'Utols\u00f3 lev\u00e9l', dUpdated: 'Friss\u00edtve', dSeller: 'Elad\u00f3',
-      fFrom: 'Honnan', fItems: 'Mi van benne', fEta: 'Mikorra', fCarrier: 'Ki hozza', fTo: 'Hov\u00e1', fUntil: 'Meddig', fDone: '\u00c1tv\u00e9ve', fOrdered: 'Rendelve', notShipped: 'M\u00e9g nem adt\u00e1k fel', orderedToday: 'ma rendelve', waitingDays: '{n} napja v\u00e1r felad\u00e1sra',
+      fWith: 'Egy csomagban ezzel', fFrom: 'Honnan', fItems: 'Mi van benne', fEta: 'Mikorra', fCarrier: 'Ki hozza', fTo: 'Hov\u00e1', fUntil: 'Meddig', fDone: '\u00c1tv\u00e9ve', fOrdered: 'Rendelve', notShipped: 'M\u00e9g nem adt\u00e1k fel', orderedToday: 'ma rendelve', waitingDays: '{n} napja v\u00e1r felad\u00e1sra',
       askSeller: '\u00e9rdemes r\u00e1k\u00e9rdezni az elad\u00f3n\u00e1l',
       mascotPickupCat: 'Mia\u00fa! \u00c1tvehet\u0151 a csomagod.', mascotPickupSeal: 'Arf! \u00c1tvehet\u0151 a csomagod.',
       bookingRef: 'Foglal\u00e1si sz\u00e1m', copyRef: 'Foglal\u00e1si sz\u00e1m m\u00e1sol\u00e1sa', addCal: 'Napt\u00e1rba', pastBadge: 'Elm\u00falt',
@@ -166,7 +166,7 @@
       notOrder: 'Not an order \u2013 hide it', notTicket: 'Not a ticket / duplicate \u2013 hide it', hiddenToast: 'Hidden. New emails won\'t bring it back.',
       details: 'Details', dId: 'ID', dTracking: 'Tracking no.', dCarrier: 'Carrier', dAccount: 'Account',
       dSubject: 'Last email', dUpdated: 'Updated', dSeller: 'Seller',
-      fFrom: 'From', fItems: 'What\u2019s inside', fEta: 'Expected', fCarrier: 'Delivered by', fTo: 'Where', fUntil: 'Pick up by', fDone: 'Received', fOrdered: 'Ordered', notShipped: 'Not shipped yet', orderedToday: 'ordered today', waitingDays: 'waiting {n} days to ship',
+      fWith: 'Same parcel as', fFrom: 'From', fItems: 'What\u2019s inside', fEta: 'Expected', fCarrier: 'Delivered by', fTo: 'Where', fUntil: 'Pick up by', fDone: 'Received', fOrdered: 'Ordered', notShipped: 'Not shipped yet', orderedToday: 'ordered today', waitingDays: 'waiting {n} days to ship',
       askSeller: 'worth asking the seller',
       mascotPickupCat: 'Meow! Your parcel is ready.', mascotPickupSeal: 'Arf! Your parcel is ready.',
       bookingRef: 'Booking ref', copyRef: 'Copy booking reference', addCal: 'Add to calendar', pastBadge: 'Past',
@@ -695,6 +695,11 @@
       (sinceD && !isNaN(sinceD) ? ' <span class="muted">\u00b7 ' + esc(t('fOrdered')) + ' ' + esc(prettyDate(o.createdAt.slice(0, 10))) + '</span>' : ''));
     if (!isStore) fact('\ud83d\ude9a', t('fCarrier'), (o.carrier ? esc(o.carrier) : (carrierOnly ? esc(String(o.webshop).split(/\s+/)[0]) : '')) +
       (o.tracking ? ` <span class="muted trk">\u00b7 <code>${esc(o.tracking)}</code></span>` : ''));
+    // t\u00f6bb rendel\u00e9s egy csomagban (k\u00f6z\u00f6s csomagsz\u00e1m, pl. Temu)
+    const normT = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const sameT = (a, b) => { a = normT(a); b = normT(b); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 8 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0))); };
+    const mates = o.tracking ? state.orders.filter(x => x.id !== o.id && !isTicket(x) && x.parent !== o.id && o.parent !== x.id && sameT(x.tracking, o.tracking)) : [];
+    if (mates.length) fact('\ud83d\udd17', t('fWith'), mates.map(x => esc((x.item || x.id) + (x.item ? '' : ''))).join('<br>'), 'wide');
     if (cat !== 'done') fact(TYPE_ICON[o.deliveryType] || '\ud83d\udccd', t('fTo'),
       [o.deliveryType ? esc(L(o.deliveryType)) : '', o.address ? esc(o.address) : ''].filter(Boolean).join('<br>'), 'wide');
     if (deadline && cat === 'pickup') fact('\u23f3', t('fUntil'), `<span class="${deadlineSoon ? 'deadline' : ''}">${esc(deadline)}</span>`);
