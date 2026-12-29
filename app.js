@@ -104,7 +104,7 @@
       notOrder: 'Ez nem rendel\u00e9s \u2013 elrejt\u00e9s', notTicket: 'Ez nem jegy / duplik\u00e1lt \u2013 elrejt\u00e9s', hiddenToast: 'Elrejtve. \u00daj lev\u00e9l sem hozza vissza.',
       details: 'R\u00e9szletek', dId: 'Azonos\u00edt\u00f3', dTracking: 'Csomagsz\u00e1m', dCarrier: 'Fut\u00e1r', dAccount: 'Fi\u00f3k',
       dSubject: 'Utols\u00f3 lev\u00e9l', dUpdated: 'Friss\u00edtve', dSeller: 'Elad\u00f3',
-      notShipped: 'M\u00e9g nem adt\u00e1k fel', orderedToday: 'ma rendelve', waitingDays: '{n} napja v\u00e1r felad\u00e1sra',
+      fFrom: 'Honnan', fItems: 'Mi van benne', fEta: 'Mikorra', fCarrier: 'Ki hozza', fTo: 'Hov\u00e1', fUntil: 'Meddig', fDone: '\u00c1tv\u00e9ve', fOrdered: 'Rendelve', notShipped: 'M\u00e9g nem adt\u00e1k fel', orderedToday: 'ma rendelve', waitingDays: '{n} napja v\u00e1r felad\u00e1sra',
       askSeller: '\u00e9rdemes r\u00e1k\u00e9rdezni az elad\u00f3n\u00e1l',
       mascotPickupCat: 'Mia\u00fa! \u00c1tvehet\u0151 a csomagod.', mascotPickupSeal: 'Arf! \u00c1tvehet\u0151 a csomagod.',
       bookingRef: 'Foglal\u00e1si sz\u00e1m', copyRef: 'Foglal\u00e1si sz\u00e1m m\u00e1sol\u00e1sa', addCal: 'Napt\u00e1rba', pastBadge: 'Elm\u00falt',
@@ -166,7 +166,7 @@
       notOrder: 'Not an order \u2013 hide it', notTicket: 'Not a ticket / duplicate \u2013 hide it', hiddenToast: 'Hidden. New emails won\'t bring it back.',
       details: 'Details', dId: 'ID', dTracking: 'Tracking no.', dCarrier: 'Carrier', dAccount: 'Account',
       dSubject: 'Last email', dUpdated: 'Updated', dSeller: 'Seller',
-      notShipped: 'Not shipped yet', orderedToday: 'ordered today', waitingDays: 'waiting {n} days to ship',
+      fFrom: 'From', fItems: 'What\u2019s inside', fEta: 'Expected', fCarrier: 'Delivered by', fTo: 'Where', fUntil: 'Pick up by', fDone: 'Received', fOrdered: 'Ordered', notShipped: 'Not shipped yet', orderedToday: 'ordered today', waitingDays: 'waiting {n} days to ship',
       askSeller: 'worth asking the seller',
       mascotPickupCat: 'Meow! Your parcel is ready.', mascotPickupSeal: 'Arf! Your parcel is ready.',
       bookingRef: 'Booking ref', copyRef: 'Copy booking reference', addCal: 'Add to calendar', pastBadge: 'Past',
@@ -681,6 +681,26 @@
 
     const pending = state.pending.has(o.id);
 
+    // \u00c1ttekint\u0151 adatsorok: honnan, mi van benne, mikorra, ki hozza, hov\u00e1, meddig
+    const facts = [];
+    const fact = (icon, label, value, cls) => { if (value) facts.push(`<div class="fact${cls ? ' ' + cls : ''}"><dt>${icon} ${esc(label)}</dt><dd>${value}</dd></div>`); };
+    const sellerTxt = carrierOnly ? t('senderUnknown') : (o.webshop || t('unknown'));
+    if (carrierOnly) fact('\ud83d\udecd\ufe0f', t('fFrom'), esc(sellerTxt));
+    const lateWait = / late/.test(waitingHtml);
+    if (!carrierOnly) fact('\ud83d\udce6', t('fItems'), esc(o.item || ''), 'wide');
+    const sinceD = o.createdAt ? new Date(o.createdAt) : null;
+    if (cat === 'done') fact('\u2705', t('fDone'), esc(o.updatedAt ? relTime(o.updatedAt) : t('received')));
+    else if (o.eta) fact('\ud83d\uddd3\ufe0f', t('fEta'), esc(prettyDate(o.eta)) + (o.status === 'Megrendelve' ? ' <span class="muted">\u00b7 ' + esc(t('notShipped')) + '</span>' : ''));
+    else if (o.status === 'Megrendelve' && !lateWait) fact('\ud83d\uddd3\ufe0f', t('fEta'), esc(isStore ? t('notReady') : t('notShipped')) +
+      (sinceD && !isNaN(sinceD) ? ' <span class="muted">\u00b7 ' + esc(t('fOrdered')) + ' ' + esc(prettyDate(o.createdAt.slice(0, 10))) + '</span>' : ''));
+    if (!isStore) fact('\ud83d\ude9a', t('fCarrier'), (o.carrier ? esc(o.carrier) : (carrierOnly ? esc(String(o.webshop).split(/\s+/)[0]) : '')) +
+      (o.tracking ? ` <span class="muted trk">\u00b7 <code>${esc(o.tracking)}</code></span>` : ''));
+    if (cat !== 'done') fact(TYPE_ICON[o.deliveryType] || '\ud83d\udccd', t('fTo'),
+      [o.deliveryType ? esc(L(o.deliveryType)) : '', o.address ? esc(o.address) : ''].filter(Boolean).join('<br>'), 'wide');
+    if (deadline && cat === 'pickup') fact('\u23f3', t('fUntil'), `<span class="${deadlineSoon ? 'deadline' : ''}">${esc(deadline)}</span>`);
+    if (o.openingHours && cat !== 'done') fact('\ud83d\udd58', t('openingHours', { h: '' }).replace(/[:\s]+$/, ''), esc(o.openingHours));
+    const factsHtml = facts.length ? `<dl class="facts">${facts.join('')}</dl>` : '';
+
     // T\u00f6bb csomagban \u00e9rkez\u0151 rendel\u00e9s: csomagonk\u00e9nt \u00e1llapot, k\u00f3d, automata, \u00e1tvettem-pipa
     const pkgs = kidsOf(o).length ? packagesOf(o) : null;
     let pkgHtml = '';
@@ -692,15 +712,18 @@
           const pc = baseCategory(p);
           const pst = p.received ? '\u00c1tv\u00e9ve' : (p.status || 'Ismeretlen');
           const pq = mapsQuery(p);
-          const bits = [p.carrier, p.eta && pc !== 'done' ? '\ud83d\uddd3\ufe0f ' + prettyDate(p.eta) : '',
-            p.pickupDeadline && pc === 'pickup' ? '\u23f3 ' + t('pickupUntil', { d: prettyDate(p.pickupDeadline) }) : ''].filter(Boolean);
+          const pf = [];
+          const pfact = (icon, label, value, cls) => { if (value) pf.push(`<div class="fact${cls ? ' ' + cls : ''}"><dt>${icon} ${esc(label)}</dt><dd>${value}</dd></div>`); };
+          if (p.eta && pc !== 'done') pfact('\ud83d\uddd3\ufe0f', t('fEta'), esc(prettyDate(p.eta)));
+          pfact('\ud83d\ude9a', t('fCarrier'), (p.carrier ? esc(p.carrier) : '') + (p.tracking ? ` <span class="muted trk">\u00b7 <code>${esc(p.tracking)}</code></span>` : ''));
+          if (pc !== 'done') pfact(TYPE_ICON[p.deliveryType] || '\ud83d\udccd', t('fTo'), [p.deliveryType ? esc(L(p.deliveryType)) : '', p.address ? esc(p.address) +
+            (pq && p.deliveryType !== 'H\u00e1zhozsz\u00e1ll\u00edt\u00e1s' ? ` \u00b7 <a href="${esc(mapsSearchUrl(pq))}" target="_blank" rel="noopener">${esc(t('map'))}</a>` : '') : ''].filter(Boolean).join('<br>'), 'wide');
+          if (p.pickupDeadline && pc === 'pickup') pfact('\u23f3', t('fUntil'), esc(prettyDate(p.pickupDeadline)));
           const pend = state.pending.has(p.id);
           return `<div class="pkg is-${pc}">
             <div class="pkg-top"><span class="pkg-name">${esc(t('pkgN', { n: i + 1 }))}${p.item && p !== o ? ' \u00b7 ' + esc(p.item) : ''}</span>
               <span class="badge ${STATUS_CLASS[pst] || 'st-ordered'}">${esc(L(pst))}</span></div>
-            ${bits.length ? `<div class="meta">${bits.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
-            ${p.tracking ? `<div class="pkg-trk muted small">${esc(t('dTracking'))}: <code>${esc(p.tracking)}</code></div>` : ''}
-            ${p.address && pc !== 'done' ? `<div class="address">\ud83d\udccd ${esc(p.address)}${pq && p.deliveryType !== 'H\u00e1zhozsz\u00e1ll\u00edt\u00e1s' ? ` \u00b7 <a href="${esc(mapsSearchUrl(pq))}" target="_blank" rel="noopener">${esc(t('map'))}</a>` : ''}</div>` : ''}
+            ${pf.length ? `<dl class="facts">${pf.join('')}</dl>` : ''}
             ${p.pickupCode && pc !== 'done' ? `<div class="code-row"><div><div class="code-label">${esc(t('pickupCode'))}</div>
               <div class="code-value${p.pickupCode.length > 9 ? ' long' : ''}">${esc(p.pickupCode)}</div></div>
               <button class="btn btn-copy" data-action="copy" data-value="${esc(p.pickupCode)}" aria-label="${esc(t('copyCode'))}">\ud83d\udccb ${esc(t('copy'))}</button></div>` : ''}
@@ -722,14 +745,13 @@
         <div class="shop-avatar" style="background:hsl(${hue} 62% 42%)" aria-hidden="true">${esc(initials(o.webshop))}</div>
         <div class="card-title">
           <h3>${esc(carrierOnly ? String(o.webshop).split(/\s+/)[0] + t('carrierParcel') : (o.webshop || t('unknown')))}</h3>
-          ${carrierOnly ? `<p class="item">${esc(t('senderUnknown'))}</p>` : (o.item ? `<p class="item">${esc(o.item)}</p>` : '')}
+          ${pkgs && o.item ? `<p class="item">${esc(o.item)}</p>` : (!carrierOnly && o.createdAt ? `<p class="item muted">${esc(t('fOrdered'))}: ${esc(prettyDate(o.createdAt.slice(0, 10)))}</p>` : '')}
         </div>
         <span class="badge ${STATUS_CLASS[aggStatus] || 'st-ordered'}">${esc(L(aggStatus))}</span>
       </div>
       ${pkgs ? pkgHtml : `
-      ${metaParts.length ? `<div class="meta">${metaParts.join('')}</div>` : ''}
-      ${waitingHtml}
-      ${o.address && cat !== 'done' ? `<div class="address">\ud83d\udccd ${esc(o.address)}</div>` : ''}
+      ${factsHtml}
+      ${lateWait ? waitingHtml : ''}
       ${pickupBox}`}
       ${!pkgs && showMaps ? `
       <div class="actions">
