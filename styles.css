@@ -627,3 +627,14 @@ h1, h2, h3, .when-text .time, .pax-name, .tix-kind { font-family: var(--font-hea
 .card, .card * { min-width: 0; }
 .card .address, .card .item, .card h3 { overflow-wrap: anywhere; }
 html, body { max-width: 100%; overflow-x: hidden; }
+
+/* Több csomagban érkező rendelés */
+.pkgs { margin-top: 10px; display: grid; gap: 8px; }
+.pkgs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.pkg { border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; padding: 10px; display: grid; gap: 6px; min-width: 0; }
+.pkg.is-done { opacity: .7; }
+.pkg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+.pkg-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pkg-trk code { word-break: break-all; }
+.pkg .receive { margin-top: 0; }
+.pkg .code-row { margin: 0; }
